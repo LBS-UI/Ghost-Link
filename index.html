@@ -433,6 +433,28 @@
     box-shadow: 0 0 18px var(--amber), 0 0 36px rgba(255, 204, 0, .5);
   }
 
+  /* ── numbered waypoint pin (route steps) ── */
+  .waypoint-pin {
+    width: 18px;
+    height: 18px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    background: var(--acc);
+    border: 2px solid rgba(0, 0, 0, .65);
+    box-shadow: 0 0 10px var(--acc);
+    display: grid;
+    place-items: center;
+    color: #00200a;
+    font-family: var(--font-title);
+    font-size: 9px;
+    font-weight: 700;
+    position: relative;
+  }
+  .waypoint-pin span {
+    display: block;
+    transform: rotate(45deg);
+  }
+
   .route-info {
     position: absolute;
     bottom: 54px;
@@ -517,32 +539,155 @@
   }
   .relocate-btn svg { display: block; }
 
-  /* ═══════════════ DIGITAL COMPASS ═══════════════ */
+  /* ── turn-by-turn directions panel ── */
 
-  .compass { padding: 10px 12px 14px; display: grid; place-items: center; }
-  .compass svg { width: 100%; max-width: 190px; height: auto; display: block; }
+  .directions-panel {
+    position: absolute;
+    top: 62px;
+    left: 14px;
+    width: 244px;
+    max-height: 46%;
+    z-index: 13;
+    background: rgba(0, 10, 4, .95);
+    border: 1px solid rgba(0, 255, 65, .45);
+    box-shadow: 0 0 24px rgba(0, 255, 65, .18), 0 0 40px rgba(0, 0, 0, .6);
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+    backdrop-filter: blur(6px);
+  }
+  .directions-panel.show { display: flex; animation: bootLine .25s ease both; }
 
-  .c-ring  { fill: none; stroke: rgba(0, 255, 65, .3); stroke-width: 1; }
-  .c-ring2 { fill: none; stroke: rgba(0, 255, 65, .15); stroke-width: 1; stroke-dasharray: 2 5; }
-  .c-tick  { stroke: rgba(0, 255, 65, .5); stroke-width: 1; }
-  .c-tick-major { stroke: rgba(0, 255, 65, .95); stroke-width: 1.6; }
-  .cardinal {
+  .directions-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(0, 255, 65, .18);
+    background: linear-gradient(90deg, rgba(0, 255, 65, .08), transparent 70%);
+    flex: 0 0 auto;
+  }
+  .directions-head .title { font-size: 9px; letter-spacing: .2em; }
+
+  .directions-list {
+    overflow-y: auto;
+    padding: 2px 0;
+    font-size: 10.5px;
+    line-height: 1.35;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 255, 65, .35) transparent;
+  }
+  .directions-list::-webkit-scrollbar { width: 5px; }
+  .directions-list::-webkit-scrollbar-thumb { background: rgba(0, 255, 65, .3); }
+
+  .direction-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 5px 10px;
+    border-bottom: 1px solid rgba(0, 255, 65, .06);
+    color: #a8f0bd;
+  }
+  .direction-step:last-child { border-bottom: 0; }
+  .direction-step .ds-icon {
+    color: var(--acc);
+    flex: 0 0 auto;
+    font-size: 12px;
+    line-height: 1.2;
+    text-shadow: 0 0 6px rgba(0, 255, 65, .7);
+  }
+  .direction-step .ds-name {
+    color: #d9ffe4;
+    flex: 1 1 auto;
+    overflow-wrap: anywhere;
+  }
+  .direction-step .ds-dist {
+    color: var(--dim);
+    font-size: 9px;
+    flex: 0 0 auto;
+    margin-left: auto;
+    white-space: nowrap;
+    font-family: var(--font-hud);
+  }
+
+  /* ═══════════════ SONAR LOCATOR (replaces compass) ═══════════════ */
+
+  .sonar { padding: 10px 12px 14px; display: grid; place-items: center; }
+
+  .sonar-scope {
+    position: relative;
+    width: 100%;
+    max-width: 190px;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    overflow: hidden;
+    background: radial-gradient(circle, rgba(0, 255, 65, .06) 0%, rgba(0, 255, 65, .02) 50%, transparent 78%);
+  }
+  .sonar-scope svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    position: relative;
+    z-index: 1;
+  }
+
+  .sonar-ring { fill: none; stroke: rgba(0, 255, 65, .25); stroke-width: .5; }
+  .sonar-cross { stroke: rgba(0, 255, 65, .15); stroke-width: .5; }
+  .sonar-tick { stroke: rgba(0, 255, 65, .35); stroke-width: .5; }
+  .sonar-tick-major { stroke: rgba(0, 255, 65, .85); stroke-width: 1; }
+  .sonar-cardinal {
     fill: rgba(0, 255, 65, .95);
     font-family: var(--font-hud);
-    font-size: 11px;
+    font-size: 9px;
     letter-spacing: .1em;
     text-anchor: middle;
   }
-  .cardinal.n { fill: var(--amber); }
+  .sonar-cardinal.n { fill: var(--amber); }
 
-  #needle {
+  #sonarNeedle {
     transform-box: view-box;
     transform-origin: 100px 100px;
     will-change: transform;
   }
-  .n-needle { fill: rgba(255, 51, 85, .92); filter: drop-shadow(0 0 6px rgba(255, 51, 85, .8)); }
-  .s-needle { fill: rgba(0, 255, 65, .6); }
-  .hub { fill: #001208; stroke: rgba(0, 255, 65, .9); stroke-width: 1.2; }
+  .sonar-needle {
+    fill: rgba(255, 51, 85, .9);
+    filter: drop-shadow(0 0 5px rgba(255, 51, 85, .8));
+  }
+  .sonar-center {
+    fill: var(--acc);
+    filter: drop-shadow(0 0 6px var(--acc));
+  }
+
+  .sonar-blip {
+    fill: var(--amber);
+    filter: drop-shadow(0 0 4px var(--amber));
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: blipPulse 2.5s ease-in-out infinite;
+  }
+  @keyframes blipPulse {
+    0%, 100% { opacity: .15; }
+    50%      { opacity: .95; }
+  }
+
+  .sonar-sweep {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg,
+      rgba(0, 255, 65, .38),
+      rgba(0, 255, 65, .10) 26deg,
+      transparent 55deg,
+      transparent 360deg);
+    -webkit-mask-image: radial-gradient(circle, transparent 4%, #000 22%, #000 100%);
+    mask-image: radial-gradient(circle, transparent 4%, #000 22%, #000 100%);
+    animation: sonarSpin 4s linear infinite;
+    pointer-events: none;
+    z-index: 2;
+    mix-blend-mode: screen;
+  }
+  @keyframes sonarSpin { to { transform: rotate(360deg); } }
 
   /* ═══════════════ ENVIRONMENT STATS ═══════════════ */
 
@@ -756,6 +901,36 @@
     color: var(--dim);
   }
 
+  /* ── boot fullscreen button (lets the intro run in true fullscreen) ── */
+  .boot-fs-btn {
+    margin-left: auto;
+    background: transparent;
+    border: 1px solid rgba(0, 255, 65, .4);
+    color: var(--acc);
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    border-radius: 2px;
+    padding: 0;
+    flex: 0 0 auto;
+    transition: background .15s ease, border-color .15s ease, box-shadow .15s ease;
+    text-shadow: 0 0 8px rgba(0, 255, 65, .55);
+    animation: bootFsPulse 2.6s ease-in-out infinite;
+  }
+  .boot-fs-btn:hover {
+    background: rgba(0, 255, 65, .16);
+    border-color: rgba(0, 255, 65, .8);
+    box-shadow: 0 0 18px rgba(0, 255, 65, .5);
+  }
+  .boot-fs-btn:active { transform: scale(.94); }
+  .boot-fs-btn svg { display: block; }
+  @keyframes bootFsPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(0, 255, 65, 0); }
+    50%      { box-shadow: 0 0 20px rgba(0, 255, 65, .55); }
+  }
+
   .boot-log {
     min-height: 218px;
     font-size: 12.5px;
@@ -834,7 +1009,12 @@
     color: var(--dim);
   }
   .bs-left { display: inline-flex; align-items: center; color: rgba(0, 255, 65, .75); }
-  .boot-status .skip { color: rgba(0, 255, 65, .35); }
+  .boot-status .skip {
+    color: rgba(0, 255, 65, .45);
+    cursor: pointer;
+    transition: color .15s ease;
+  }
+  .boot-status .skip:hover { color: rgba(0, 255, 65, .9); }
 
   .bt-cursor {
     display: inline-block;
@@ -1038,6 +1218,11 @@
 
   #map.sat-mode .leaflet-tile-pane {
     filter: saturate(.85) brightness(.88) contrast(1.06);
+  }
+
+  /* ROADS layer — dark CartoDB tiles, green-tinted to match the HUD */
+  #map.roads-mode .leaflet-tile-pane {
+    filter: sepia(.55) hue-rotate(65deg) saturate(1.6) brightness(.8) contrast(1.08);
   }
 
   /* ═══════════════ GAIA — AI ASSISTANT ═══════════════ */
@@ -1411,6 +1596,8 @@
     .map-actions { bottom: 64px; }
     .route-info.show ~ .map-actions { bottom: 110px; }
 
+    .directions-panel { width: 210px; max-height: 42%; }
+
     .gaia-orb { bottom: 12px; width: 48px; height: 48px; font-size: 17px; }
     .gaia-panel { bottom: 72px; max-height: 66vh; }
   }
@@ -1666,8 +1853,8 @@
     .title { font-size: 9px; letter-spacing: .18em; }
     .meta { font-size: 9px; }
 
-    .compass { padding: 6px 8px 8px; }
-    .compass svg { max-width: 118px; }
+    .sonar { padding: 6px 8px 8px; }
+    .sonar-scope { max-width: 118px; }
 
     .stat { padding: 6px 9px 8px; }
     .stat-label { font-size: 8px; letter-spacing: .16em; margin-bottom: 2px; }
@@ -1688,6 +1875,14 @@
     .route-info { bottom: 44px; font-size: 10px; padding: 6px 10px; }
     .route-info.show ~ .map-actions { bottom: 82px; }
 
+    .directions-panel {
+      top: 48px;
+      left: 10px;
+      width: 200px;
+      max-height: 60%;
+      font-size: 9px;
+    }
+
     .boot { padding: 10px; place-items: start center; overflow-y: auto; }
     .boot-frame { padding: 14px 20px 18px; }
     .boot-top { padding-bottom: 10px; margin-bottom: 12px; }
@@ -1695,6 +1890,7 @@
     .boot-logo::after { inset: 6px; }
     .boot-brand { font-size: 11px; letter-spacing: .22em; }
     .boot-sub { font-size: 8.5px; letter-spacing: .18em; }
+    .boot-fs-btn { width: 30px; height: 30px; }
     .boot-log { min-height: 84px; font-size: 11px; line-height: 1.7; }
     .boot-progress { margin-top: 12px; }
     .boot-status { margin-top: 8px; font-size: 9px; }
@@ -1748,6 +1944,13 @@
         <div class="boot-brand" id="bootBrand">ORBITAL COMMAND</div>
         <div class="boot-sub">SECURE TERMINAL · v4.2.1 · SECTOR 7G</div>
       </div>
+      <button class="boot-fs-btn" id="bootFsBtn" type="button"
+              title="Enter fullscreen" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M21 16v3a2 2 0 0 1-2 2h-3"/>
+        </svg>
+      </button>
     </div>
 
     <div class="boot-log" id="bootLog" aria-live="polite"></div>
@@ -1839,6 +2042,7 @@
         <div class="layer-toggle" id="layerToggle">
           <button type="button" class="lt-btn active" data-layer="vector">VECTOR</button>
           <button type="button" class="lt-btn" data-layer="satellite">SATELLITE</button>
+          <button type="button" class="lt-btn" data-layer="roads">ROADS</button>
         </div>
       </div>
 
@@ -1855,6 +2059,15 @@
           </div>
         </div>
         <div class="search-results" id="searchResults"></div>
+
+        <!-- turn-by-turn directions -->
+        <div class="directions-panel" id="directionsPanel" aria-label="Turn-by-turn directions">
+          <div class="directions-head">
+            <span class="title">Directions</span>
+            <button class="ri-clear" id="dirClose" type="button" aria-label="Close directions">✕</button>
+          </div>
+          <div class="directions-list" id="directionsList"></div>
+        </div>
 
         <div class="route-info" id="routeInfo">
           <span><span class="ri-dist" id="riDist">--</span> · <span class="ri-dur" id="riDur">--</span></span>
@@ -1898,20 +2111,27 @@
 
       <div class="panel compass-card">
         <div class="panel-head">
-          <span class="title">Digital Compass</span>
+          <span class="title">Sonar Locator</span>
           <span class="meta" id="headingVal">000°</span>
         </div>
-        <div class="compass">
-          <svg viewBox="0 0 200 200" aria-label="Compass">
-            <circle class="c-ring"  cx="100" cy="100" r="90"/>
-            <circle class="c-ring2" cx="100" cy="100" r="70"/>
-            <g id="ticks"></g>
-            <g id="needle">
-              <polygon class="n-needle" points="100,46 107,100 93,100"/>
-              <polygon class="s-needle" points="100,154 107,100 93,100"/>
-            </g>
-            <circle class="hub" cx="100" cy="100" r="4.5"/>
-          </svg>
+        <div class="sonar">
+          <div class="sonar-scope">
+            <svg viewBox="0 0 200 200" aria-label="Sonar locator">
+              <circle cx="100" cy="100" r="90" class="sonar-ring" />
+              <circle cx="100" cy="100" r="60" class="sonar-ring" />
+              <circle cx="100" cy="100" r="30" class="sonar-ring" />
+              <line x1="10" y1="100" x2="190" y2="100" class="sonar-cross" />
+              <line x1="100" y1="10" x2="100" y2="190" class="sonar-cross" />
+              <g id="sonarTicks"></g>
+              <g id="sonarCardinals"></g>
+              <g id="sonarBlips"></g>
+              <g id="sonarNeedle">
+                <polygon points="100,15 103,100 97,100" class="sonar-needle" />
+              </g>
+              <circle cx="100" cy="100" r="4" class="sonar-center" />
+            </svg>
+            <div class="sonar-sweep" aria-hidden="true"></div>
+          </div>
         </div>
       </div>
 
@@ -1998,7 +2218,7 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 
 <!-- ═══════════════════════════════════════════════════════════════
-     Ghost Link — simulated device status (inline, no external deps)
+     Ghost Link — simulated device status
      ═══════════════════════════════════════════════════════════════ -->
 <script>
 (function (global) {
@@ -2377,14 +2597,7 @@
 </script>
 
 <!-- ═══════════════════════════════════════════════════════════════
-     FULLSCREEN + ORIENTATION GATE (AETHER-style feature set)
-     ───────────────────────────────────────────────────────────────
-     • True Fullscreen API with capability detection
-     • Screen Orientation API lock (best-effort)
-     • Portrait detection via matchMedia (touch-aware)
-     • Persistent fullscreen toggle in the topbar
-     • Exposes window.OrbitalFS for the main app to trigger
-       fullscreen from user gestures (boot skip / code entry)
+     FULLSCREEN + ORIENTATION GATE
      ═══════════════════════════════════════════════════════════════ -->
 <script>
 (function () {
@@ -2396,7 +2609,6 @@
   var fsBtn    = document.getElementById('fsToggle');
   if (!gate) return;
 
-  /* ── Fullscreen API helpers ── */
   var fsAPI = {
     supported: function () {
       var el = document.documentElement;
@@ -2428,7 +2640,6 @@
     }
   };
 
-  /* Public API for the main app to call from user-gesture handlers. */
   window.OrbitalFS = {
     supported: fsAPI.supported,
     request: function () {
@@ -2440,7 +2651,6 @@
     active: fsAPI.active
   };
 
-  /* ── Screen Orientation API lock (best-effort) ── */
   function tryLockLandscape() {
     if (!screen.orientation || !screen.orientation.lock) return Promise.resolve(false);
     try {
@@ -2455,7 +2665,6 @@
     }
   }
 
-  /* ── Orientation detection ── */
   var portraitQuery = window.matchMedia('(orientation: portrait) and (max-width: 980px)');
   var skipped = false;
 
@@ -2489,10 +2698,6 @@
     else hideGate();
   }
 
-  /* ── Rotate-gate button logic ──
-     If the browser supports orientation locking (Android Chrome in
-     fullscreen), we ask for landscape; otherwise we nudge the icon
-     to indicate manual rotation. */
   var canLock = !!(screen.orientation && screen.orientation.lock);
 
   if (!canLock) {
@@ -2503,12 +2708,11 @@
   enterBtn.addEventListener('click', function () {
     if (!canLock) {
       enterBtn.classList.remove('nudge');
-      void enterBtn.offsetWidth; /* restart animation */
+      void enterBtn.offsetWidth;
       enterBtn.classList.add('nudge');
       return;
     }
 
-    /* User gesture → try fullscreen first, then orientation lock. */
     Promise.resolve()
       .then(function () { return fsAPI.active() ? null : fsAPI.request(); })
       .then(function () { return tryLockLandscape(); })
@@ -2521,7 +2725,6 @@
     hideGate();
   });
 
-  /* ── Persistent fullscreen toggle in the topbar ── */
   function updateFSButton() {
     if (!fsBtn) return;
     var on = fsAPI.active();
@@ -2533,7 +2736,6 @@
   if (fsBtn) {
     fsBtn.addEventListener('click', function () {
       if (!fsAPI.supported()) {
-        /* Graceful no-op — e.g. iOS Safari without fullscreen. */
         fsBtn.blur();
         return;
       }
@@ -2564,7 +2766,6 @@
     updateFSButton();
   }
 
-  /* Keyboard shortcut: F toggles fullscreen (unless typing). */
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'f' && e.key !== 'F') return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -2576,7 +2777,6 @@
     if (fsBtn) fsBtn.click();
   });
 
-  /* ── React to orientation / viewport changes ── */
   if (portraitQuery.addEventListener) {
     portraitQuery.addEventListener('change', update);
   } else if (portraitQuery.addListener) {
@@ -2586,7 +2786,6 @@
   window.addEventListener('resize', update);
   window.addEventListener('load', update);
 
-  /* Main app dispatches this once the boot terminal is dismissed. */
   window.addEventListener('orbital:boot-finished', update);
 
   update();
@@ -2610,6 +2809,7 @@
   const bootProgress = $('#bootProgress');
   const bootStatus   = $('#bootStatus');
   const bootBrand    = $('#bootBrand');
+  const bootFsBtn    = $('#bootFsBtn');
   const authPanel    = $('#authPanel');
   const authInput    = $('#authInput');
   const authMsg      = $('#authMsg');
@@ -2621,7 +2821,7 @@
     { tag: 'OK',   text: 'MEMORY CHECK 32.0 TB' },
     { tag: 'OK',   text: 'VECTOR CHART LOAD' },
     { tag: 'OK',   text: 'SATELLITE UPLINK STANDBY' },
-    { tag: 'OK',   text: 'COMPASS CALIBRATION' },
+    { tag: 'OK',   text: 'SONAR CALIBRATION' },
     { tag: 'OK',   text: 'GPS MODULE ONLINE' },
     { tag: 'OK',   text: 'ROUTING ENGINE READY' },
     { tag: 'OK',   text: 'GEOCODER UPLINK' },
@@ -2640,13 +2840,21 @@
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  /* Helper: try to enter fullscreen. Must be called synchronously from
-     inside a user-gesture handler (click / keydown). Fire-and-forget. */
   function tryFullscreen() {
     if (!window.OrbitalFS) return;
     if (!window.OrbitalFS.supported()) return;
     if (window.OrbitalFS.active()) return;
     window.OrbitalFS.request().catch(() => {});
+  }
+
+  /* Dedicated fullscreen button on the intro screen. Enters true
+     fullscreen without skipping the boot animation, so the intro
+     itself is presented fullscreen. */
+  if (bootFsBtn) {
+    bootFsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      tryFullscreen();
+    });
   }
 
   function scramble(el, final, duration) {
@@ -2761,8 +2969,8 @@
     setTimeout(() => authInput.focus(), 220);
   }
 
-  /* Skip the boot animation — and, because this is a user gesture,
-     also attempt to enter true fullscreen at the same moment. */
+  /* Skip the boot animation — also a user gesture, so request
+     fullscreen at the same moment. */
   bootScreen.addEventListener('click', () => {
     if (!authReady) {
       skipBoot = true;
@@ -2783,7 +2991,6 @@
     authInput.value = code;
     renderCode();
     if (code.length === 4) {
-      /* User gesture: key press or keypad tap → try fullscreen now. */
       tryFullscreen();
       submitCode();
     }
@@ -2898,8 +3105,6 @@
     bootScreen.classList.add('done');
     authInput.blur();
 
-    /* Notify the orientation gate that the experience has begun.
-       The gate will show a portrait hint if the device is rotated. */
     window.dispatchEvent(new CustomEvent('orbital:boot-finished'));
 
     setTimeout(() => {
@@ -2917,7 +3122,7 @@
   tickClock();
   setInterval(tickClock, 1000);
 
-  /* ══════════════ 2. MAP (VECTOR + SATELLITE) ══════════════ */
+  /* ══════════════ 2. MAP (VECTOR + SATELLITE + ROADS) ══════════════ */
 
   const map = L.map('map', {
     center: [20, 0],
@@ -2944,9 +3149,10 @@
   map.on('move', updateCoords);
   updateCoords();
 
-  let vectorGroup = L.layerGroup();
+  let vectorGroup    = L.layerGroup();
   let satelliteGroup = null;
-  let baseLayerKind = 'vector';
+  let roadsGroup     = null;
+  let baseLayerKind  = 'vector';
 
   function buildSatelliteGroup() {
     if (satelliteGroup) return satelliteGroup;
@@ -2965,19 +3171,47 @@
     return satelliteGroup;
   }
 
+  function buildRoadsGroup() {
+    if (roadsGroup) return roadsGroup;
+
+    /* CartoDB "dark_all" — dark basemap with road network + labels,
+       no API key required. Green-tinted via CSS (#map.roads-mode). */
+    const tiles = L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      {
+        maxZoom: 19,
+        subdomains: 'abcd',
+        attribution: '© OpenStreetMap contributors © CARTO'
+      }
+    );
+
+    roadsGroup = L.layerGroup([tiles]);
+    return roadsGroup;
+  }
+
   function setBaseLayer(kind) {
-    baseLayerKind = (kind === 'satellite') ? 'satellite' : 'vector';
+    baseLayerKind = (kind === 'satellite') ? 'satellite'
+                  : (kind === 'roads')     ? 'roads'
+                  : 'vector';
+
     const container = map.getContainer();
 
+    if (map.hasLayer(vectorGroup))    map.removeLayer(vectorGroup);
+    if (satelliteGroup && map.hasLayer(satelliteGroup)) map.removeLayer(satelliteGroup);
+    if (roadsGroup     && map.hasLayer(roadsGroup))     map.removeLayer(roadsGroup);
+
+    container.classList.remove('sat-mode', 'roads-mode');
+
     if (baseLayerKind === 'satellite') {
-      if (map.hasLayer(vectorGroup)) map.removeLayer(vectorGroup);
       buildSatelliteGroup().addTo(map);
       container.classList.add('sat-mode');
       sourceLine.textContent = 'SATELLITE · ESRI WORLD IMAGERY · SCROLL TO ZOOM';
+    } else if (baseLayerKind === 'roads') {
+      buildRoadsGroup().addTo(map);
+      container.classList.add('roads-mode');
+      sourceLine.textContent = 'ROADS · CARTO DARK MATTER · SCROLL TO ZOOM';
     } else {
-      if (satelliteGroup && map.hasLayer(satelliteGroup)) map.removeLayer(satelliteGroup);
       vectorGroup.addTo(map);
-      container.classList.remove('sat-mode');
       sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
     }
 
@@ -2986,7 +3220,7 @@
     });
 
     const sweep = document.querySelector('.radar-sweep');
-    if (sweep) sweep.style.opacity = baseLayerKind === 'satellite' ? '0.35' : '1';
+    if (sweep) sweep.style.opacity = baseLayerKind === 'vector' ? '1' : '0.35';
   }
 
   document.querySelectorAll('.lt-btn').forEach((b) => {
@@ -3221,7 +3455,7 @@
 
   relocateBtn.addEventListener('click', relocateToMe);
 
-  /* ══════════════ 4. ROUTING (OSRM — KEYLESS) ══════════════ */
+  /* ══════════════ 4. ROUTING + TURN-BY-TURN DIRECTIONS ══════════════ */
 
   const OSRM_BASE = 'https://router.project-osrm.org/route/v1/driving';
 
@@ -3230,8 +3464,23 @@
   const riDur     = $('#riDur');
   const riClear   = $('#riClear');
 
-  let routeLayer = null;
-  let destMarker = null;
+  const directionsPanel = $('#directionsPanel');
+  const directionsList  = $('#directionsList');
+  const dirClose        = $('#dirClose');
+
+  let routeLayer  = null;
+  let destMarker  = null;
+  let stepMarkers = [];
+
+  function clearStepMarkers() {
+    stepMarkers.forEach((m) => map.removeLayer(m));
+    stepMarkers = [];
+  }
+
+  function clearDirections() {
+    directionsPanel.classList.remove('show');
+    directionsList.innerHTML = '';
+  }
 
   function clearRoute() {
     if (routeLayer) {
@@ -3242,6 +3491,8 @@
       map.removeLayer(destMarker);
       destMarker = null;
     }
+    clearStepMarkers();
+    clearDirections();
     routeInfo.classList.remove('show');
     riDist.textContent = '--';
     riDur.textContent = '--';
@@ -3249,7 +3500,7 @@
 
   async function fetchRoute(start, end) {
     const url = `${OSRM_BASE}/${start.lng},${start.lat};${end.lng},${end.lat}`
-      + '?overview=full&geometries=geojson&steps=false';
+      + '?overview=full&geometries=geojson&steps=true';
 
     const res = await fetch(url);
     if (!res.ok) throw new Error('OSRM request failed: ' + res.status);
@@ -3260,11 +3511,93 @@
     return data.routes[0];
   }
 
+  function maneuverIcon(type, modifier) {
+    if (type === 'depart') return '●';
+    if (type === 'arrive') return '⚑';
+    if (type === 'turn' || type === 'continue' || type === 'new name' ||
+        type === 'merge' || type === 'fork' || type === 'on ramp' ||
+        type === 'off ramp' || type === 'end of road' || type === 'roundabout' ||
+        type === 'rotary' || type === 'roundabout turn') {
+      if (modifier === 'left'  || modifier === 'sharp left')  return '↰';
+      if (modifier === 'right' || modifier === 'sharp right') return '↱';
+      if (modifier === 'slight left')  return '↖';
+      if (modifier === 'slight right') return '↗';
+      if (modifier === 'uturn')        return '↺';
+      return '↑';
+    }
+    return '↑';
+  }
+
+  function formatDistance(d) {
+    if (d == null) return '';
+    if (d >= 1000) return (d / 1000).toFixed(1) + ' km';
+    return Math.round(d) + ' m';
+  }
+
+  function addStepMarkers(steps) {
+    clearStepMarkers();
+    /* Skip first (depart) and last (arrive) — the origin is the live
+       marker and the destination already has its amber pin. */
+    for (let i = 1; i < steps.length - 1; i++) {
+      const step = steps[i];
+      if (!step.location) continue;
+      const [lng, lat] = step.location;
+
+      const icon = L.divIcon({
+        className: '',
+        html: '<div class="waypoint-pin"><span>' + i + '</span></div>',
+        iconSize: [18, 18],
+        iconAnchor: [9, 18]
+      });
+
+      const m = L.marker([lat, lng], { icon, zIndexOffset: 500 }).addTo(map);
+      stepMarkers.push(m);
+    }
+  }
+
+  function renderDirections(steps) {
+    directionsList.innerHTML = '';
+
+    steps.forEach((step) => {
+      const type     = step.maneuver && step.maneuver.type;
+      const modifier = step.maneuver && step.maneuver.modifier;
+
+      let name = step.name && step.name.trim();
+      if (!name) {
+        if (type === 'depart')      name = 'Start';
+        else if (type === 'arrive') name = 'Destination';
+        else                        name = 'Continue';
+      }
+
+      const row = document.createElement('div');
+      row.className = 'direction-step';
+
+      const ic = document.createElement('span');
+      ic.className = 'ds-icon';
+      ic.textContent = maneuverIcon(type, modifier);
+
+      const nm = document.createElement('span');
+      nm.className = 'ds-name';
+      nm.textContent = name;
+
+      const ds = document.createElement('span');
+      ds.className = 'ds-dist';
+      ds.textContent = formatDistance(step.distance);
+
+      row.append(ic, nm, ds);
+      directionsList.appendChild(row);
+    });
+
+    directionsPanel.classList.add('show');
+  }
+
   function drawRoute(route, endLatLng) {
     if (routeLayer) {
       map.removeLayer(routeLayer);
       routeLayer = null;
     }
+    clearStepMarkers();
+    clearDirections();
 
     routeLayer = L.geoJSON(route.geometry, {
       style: {
@@ -3297,6 +3630,13 @@
     riDur.textContent = `${durMin} min`;
     routeInfo.classList.add('show');
 
+    /* Steps: draw numbered waypoint pins + turn-by-turn panel. */
+    const steps = (route.legs && route.legs[0] && route.legs[0].steps) || [];
+    if (steps.length) {
+      addStepMarkers(steps);
+      renderDirections(steps);
+    }
+
     map.fitBounds(routeLayer.getBounds(), { padding: [60, 60] });
   }
 
@@ -3320,7 +3660,7 @@
     try {
       const route = await fetchRoute(lastKnownPosition, { lat, lng });
       drawRoute(route, [lat, lng]);
-      sourceLine.textContent = 'ROUTE ACTIVE · OSRM DRIVING PROFILE';
+      sourceLine.textContent = 'ROUTE ACTIVE · OSRM DRIVING PROFILE · TURN-BY-TURN';
     } catch (err) {
       sourceLine.textContent = 'ROUTE UNAVAILABLE · OSRM DID NOT RESPOND';
       console.error(err);
@@ -3328,6 +3668,10 @@
   }
 
   riClear.addEventListener('click', clearRoute);
+
+  dirClose.addEventListener('click', () => {
+    directionsPanel.classList.remove('show');
+  });
 
   /* ══════════════ 5. SEARCH (Nominatim — keyless) ══════════════ */
 
@@ -3453,39 +3797,62 @@
     }
   });
 
-  /* ══════════════ 6. DIGITAL COMPASS ══════════════ */
+  /* ══════════════ 6. SONAR LOCATOR ══════════════ */
 
-  const ticksGroup = $('#ticks');
+  const sonarTicksGroup    = $('#sonarTicks');
+  const sonarCardinalsGroup = $('#sonarCardinals');
+  const sonarBlipsGroup    = $('#sonarBlips');
+  const sonarNeedle        = $('#sonarNeedle');
+  const headingVal         = $('#headingVal');
 
-  for (let i = 0; i < 72; i++) {
-    const angle = (i * 5) * Math.PI / 180;
-    const major = i % 9 === 0;
-    const r1 = 78;
-    const r2 = major ? 89 : 85;
+  /* Ticks every 10°, major every 30° */
+  for (let i = 0; i < 36; i++) {
+    const angle = (i * 10) * Math.PI / 180;
+    const major = i % 3 === 0;
+    const r1 = major ? 84 : 87;
+    const r2 = 90;
 
     const line = document.createElementNS(NS, 'line');
     line.setAttribute('x1', (100 + Math.sin(angle) * r1).toFixed(2));
     line.setAttribute('y1', (100 - Math.cos(angle) * r1).toFixed(2));
     line.setAttribute('x2', (100 + Math.sin(angle) * r2).toFixed(2));
     line.setAttribute('y2', (100 - Math.cos(angle) * r2).toFixed(2));
-    line.setAttribute('class', major ? 'c-tick c-tick-major' : 'c-tick');
-    ticksGroup.appendChild(line);
+    line.setAttribute('class', major ? 'sonar-tick sonar-tick-major' : 'sonar-tick');
+    sonarTicksGroup.appendChild(line);
   }
 
+  /* Cardinals */
   [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([label, deg]) => {
     const a = deg * Math.PI / 180;
     const t = document.createElementNS(NS, 'text');
-    t.setAttribute('x', (100 + Math.sin(a) * 58).toFixed(2));
-    t.setAttribute('y', (100 - Math.cos(a) * 58 + 3.5).toFixed(2));
-    t.setAttribute('class', 'cardinal' + (label === 'N' ? ' n' : ''));
+    t.setAttribute('x', (100 + Math.sin(a) * 72).toFixed(2));
+    t.setAttribute('y', (100 - Math.cos(a) * 72 + 3).toFixed(2));
+    t.setAttribute('class', 'sonar-cardinal' + (label === 'N' ? ' n' : ''));
     t.textContent = label;
-    ticksGroup.parentNode.insertBefore(t, ticksGroup.nextSibling);
+    sonarCardinalsGroup.appendChild(t);
   });
 
-  const needle     = $('#needle');
-  const headingVal = $('#headingVal');
+  /* Blips — random contacts that pulse inside the scope */
+  (function createSonarBlips() {
+    const count = 3 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist  = 22 + Math.random() * 58;
+      const x = 100 + Math.sin(angle) * dist;
+      const y = 100 - Math.cos(angle) * dist;
 
-  let heading = 42;
+      const c = document.createElementNS(NS, 'circle');
+      c.setAttribute('cx', x.toFixed(2));
+      c.setAttribute('cy', y.toFixed(2));
+      c.setAttribute('r', (1.5 + Math.random() * 1.5).toFixed(2));
+      c.setAttribute('class', 'sonar-blip');
+      c.style.animationDelay    = (Math.random() * 2.5).toFixed(2) + 's';
+      c.style.animationDuration = (2 + Math.random() * 1.5).toFixed(2) + 's';
+      sonarBlipsGroup.appendChild(c);
+    }
+  })();
+
+  let heading       = 42;
   let headingTarget = 42;
 
   setInterval(() => {
@@ -3499,7 +3866,7 @@
 
     heading = (heading + delta * 0.045 + 360) % 360;
 
-    needle.style.transform = 'rotate(' + heading.toFixed(2) + 'deg)';
+    sonarNeedle.style.transform = 'rotate(' + heading.toFixed(2) + 'deg)';
     headingVal.textContent = String(Math.round(heading)).padStart(3, '0') + '°';
 
     requestAnimationFrame(animateNeedle);
@@ -3750,14 +4117,20 @@
     }
 
     if (/\bhelp\b|what can you do|capabilit/.test(t)) {
-      gaiaReply('I can locate places on the map, plot a driving route, switch between vector and satellite layers, ' +
-                'and analyse wind, temperature, humidity and pressure. Try "locate Tokyo" or "analyse wind and temperature".');
+      gaiaReply('I can locate places on the map, plot a driving route with turn-by-turn directions, ' +
+                'switch between vector, satellite and road layers, and analyse wind, temperature, ' +
+                'humidity and pressure. Try "locate Tokyo" or "analyse wind and temperature".');
       return;
     }
 
     if (/satellite|sat view|satellite view|aerial/.test(t)) {
       setBaseLayer('satellite');
       gaiaReply('Satellite imagery online, sir.');
+      return;
+    }
+    if (/\broads\b|\broad map\b|road layer/.test(t)) {
+      setBaseLayer('roads');
+      gaiaReply('Road network overlay online, sir.');
       return;
     }
     if (/\bvector\b|dark map|green map|schematic/.test(t)) {
@@ -3875,7 +4248,7 @@
       const shortName = item.display_name.split(',').slice(0, 2).join(',').trim();
       gaiaReply(
         `Located ${shortName}. Latitude ${lat.toFixed(3)}, longitude ${lon.toFixed(3)}.` +
-        (doRoute ? ' Computing route.' : '')
+        (doRoute ? ' Computing route with turn-by-turn directions.' : '')
       );
     } catch (err) {
       gaiaReply('Geocoder unreachable, sir. Check the uplink.');
