@@ -2,3769 +2,1066 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ORBITAL COMMAND // SECURE TERMINAL</title>
-
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, maximum-scale=1">
+<meta name="theme-color" content="#05080f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>AETHER · Immersive Horizon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
-  *, *::before, *::after { box-sizing: border-box; }
+  /* ═══════════════════════════════════════════════════════════════
+     AETHER — Full-Screen Landscape Experience
+     Single-file, no build step, no backend.
+     ═══════════════════════════════════════════════════════════════ */
 
   :root {
-    --bg:      #010603;
-    --panel:   rgba(3, 16, 8, .9);
-    --line:    rgba(0, 255, 65, .18);
-    --acc:     #00ff41;
-    --green:   #7dffa8;
-    --amber:   #ffcc00;
-    --red:     #ff3355;
-    --text:    #9fe8b6;
-    --dim:     #2f6b45;
-    --font-hud:   'Share Tech Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --font-title: 'Orbitron', system-ui, sans-serif;
+    --bg:      #05080f;
+    --accent:  #00d4ff;
+    --accent2: #7c3aed;
+    --text:    #e8f4ff;
+    --dim:     rgba(232, 244, 255, 0.5);
+    --line:    rgba(0, 212, 255, 0.2);
+    --mono:    'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   }
 
-  html, body { height: 100%; margin: 0; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
 
-  body {
-    background:
-      radial-gradient(1200px 700px at 15% -10%, rgba(0, 255, 65, .10), transparent 60%),
-      radial-gradient(900px 600px at 95% 110%, rgba(0, 255, 65, .06), transparent 60%),
-      var(--bg);
-    color: var(--text);
-    font-family: var(--font-hud);
-    font-size: 13px;
+  html, body {
+    width: 100%;
+    height: 100%;
     overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
   }
 
-  body::after {
-    content: '';
+  /* Use modern viewport units so mobile URL bars are accounted for.
+     `100vh` is kept first as a fallback for older browsers. */
+  body {
+    height: 100vh;
+    height: 100dvh;
+    width: 100vw;
+    width: 100dvw;
     position: fixed;
     inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    background: repeating-linear-gradient(0deg,
-      rgba(0, 0, 0, .22) 0 1px,
-      transparent 1px 3px);
-    opacity: .35;
-    mix-blend-mode: multiply;
   }
 
-  /* ═══════════════ LAYOUT ═══════════════ */
+  /* ═══ CANVAS FIELD ═══ */
 
-  .app {
-    height: 100vh;
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: 12px;
-    padding: 12px;
-  }
-
-  main {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 12px;
-    min-height: 0;
-  }
-
-  .side {
-    display: grid;
-    grid-template-rows: auto auto;
-    gap: 12px;
-    min-height: 0;
-  }
-
-  /* ═══════════════ PANEL SHELL ═══════════════ */
-
-  .panel {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow: hidden;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    box-shadow:
-      inset 0 0 60px rgba(0, 255, 65, .05),
-      0 0 24px rgba(0, 0, 0, .55);
-    backdrop-filter: blur(4px);
-  }
-
-  .panel::before,
-  .panel::after {
-    content: '';
-    position: absolute;
-    width: 14px;
-    height: 14px;
-    border: 1px solid var(--acc);
-    opacity: .75;
-    pointer-events: none;
-    z-index: 30;
-  }
-  .panel::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
-  .panel::after  { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
-
-  .panel-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--line);
-    background: linear-gradient(90deg, rgba(0, 255, 65, .08), transparent 70%);
-    flex: 0 0 auto;
-  }
-
-  .title {
-    font-family: var(--font-title);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .22em;
-    text-transform: uppercase;
-    color: var(--acc);
-    text-shadow: 0 0 12px rgba(0, 255, 65, .7);
-  }
-
-  .meta {
-    font-size: 10px;
-    letter-spacing: .14em;
-    color: var(--dim);
-    white-space: nowrap;
-  }
-
-  .vec-tag {
-    font-size: 9.5px;
-    letter-spacing: .18em;
-    color: var(--acc);
-    border: 1px solid rgba(0, 255, 65, .4);
-    background: rgba(0, 255, 65, .07);
-    padding: 2px 7px;
-    text-shadow: 0 0 8px rgba(0, 255, 65, .55);
-  }
-
-  /* ═══════════════ TOP BAR ═══════════════ */
-
-  .topbar {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    padding: 11px 18px;
-  }
-
-  .brand { display: flex; align-items: center; gap: 16px; }
-
-  .logo {
-    width: 24px; height: 24px;
-    border: 1px solid var(--acc);
-    transform: rotate(45deg);
-    position: relative;
-    box-shadow: 0 0 16px rgba(0, 255, 65, .65), inset 0 0 12px rgba(0, 255, 65, .35);
-    flex: 0 0 auto;
-  }
-  .logo::after {
-    content: '';
-    position: absolute;
-    inset: 7px;
-    background: var(--acc);
-    box-shadow: 0 0 10px var(--acc);
-  }
-
-  .brand h1 {
-    margin: 0;
-    font-family: var(--font-title);
-    font-size: 14px;
-    font-weight: 700;
-    letter-spacing: .3em;
-    color: #d9ffe4;
-    text-shadow: 0 0 18px rgba(0, 255, 65, .7);
-  }
-  .brand p {
-    margin: 3px 0 0;
-    font-size: 9.5px;
-    letter-spacing: .22em;
-    color: var(--dim);
-  }
-
-  .status-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 22px;
-    font-size: 10.5px;
-    letter-spacing: .14em;
-    color: var(--dim);
-  }
-  .status { display: flex; align-items: center; white-space: nowrap; }
-  .status b { color: var(--acc); font-weight: 400; margin-left: 8px; }
-
-  #deviceStatus { display: flex; }
-
-  .dot {
-    width: 6px; height: 6px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 9px var(--green);
-    display: inline-block;
-    margin-right: 8px;
-    animation: pulse 2s ease-in-out infinite;
-  }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
-
-  /* ═══════════════ MAP ═══════════════ */
-
-  .map-wrap {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-    overflow: hidden;
-    background: #000a04;
-  }
-
-  #map {
-    position: absolute;
+  .field {
+    position: fixed;
     inset: 0;
     width: 100%;
     height: 100%;
+    display: block;
     z-index: 1;
-    background: #000a04;
+    background: radial-gradient(circle at 50% 45%, #0a1628 0%, #05080f 75%);
   }
 
-  .map-wrap::after {
-    content: '';
-    position: absolute;
+  /* Subtle vignette on top of the canvas for depth */
+  .vignette {
+    position: fixed;
     inset: 0;
     z-index: 2;
     pointer-events: none;
-    background:
-      repeating-linear-gradient(0deg, rgba(0, 255, 65, .04) 0 1px, transparent 1px 3px),
-      repeating-linear-gradient(90deg, rgba(0, 255, 65, .03) 0 1px, transparent 1px 80px);
-    mix-blend-mode: screen;
+    background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(5, 8, 15, 0.75) 100%);
   }
 
-  .radar-sweep {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    pointer-events: none;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    transition: opacity .3s ease;
-  }
-  .radar-arm {
-    width: 160vmax;
-    height: 160vmax;
-    border-radius: 50%;
-    background: conic-gradient(from 0deg,
-      rgba(0, 255, 65, .20),
-      rgba(0, 255, 65, .05) 22deg,
-      transparent 58deg,
-      transparent 360deg);
-    -webkit-mask-image: radial-gradient(circle, #000 28%, transparent 66%);
-    mask-image: radial-gradient(circle, #000 28%, transparent 66%);
-    animation: spin 10s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
+  /* ═══ ENTRY SCREEN ═══ */
 
-  .search-container {
-    position: absolute;
-    top: 14px;
-    left: 14px;
-    right: 56px; /* leaves room for the Leaflet zoom control */
-    z-index: 10;
-    display: flex;
-    gap: 8px;
-  }
-
-  .search-box {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    background: rgba(0, 10, 4, .88);
-    border: 1px solid rgba(0, 255, 65, .45);
-    box-shadow: 0 0 18px rgba(0, 255, 65, .22), inset 0 0 20px rgba(0, 255, 65, .05);
-    backdrop-filter: blur(6px);
-    padding: 0 12px;
-    height: 40px;
-  }
-
-  .search-box input {
-    flex: 1;
-    background: transparent;
-    border: 0;
-    outline: 0;
-    color: #d9ffe4;
-    font-family: var(--font-hud);
-    font-size: 13px;
-    letter-spacing: .06em;
-  }
-  .search-box input::placeholder {
-    color: rgba(0, 255, 65, .45);
-    letter-spacing: .08em;
-  }
-
-  .search-box button {
-    background: transparent;
-    border: 0;
-    color: var(--acc);
-    font-size: 16px;
-    cursor: pointer;
-    padding: 0 4px;
-    text-shadow: 0 0 10px var(--acc);
-  }
-
-  .search-results {
-    position: absolute;
-    top: 58px;
-    left: 14px;
-    right: 56px;
-    z-index: 11;
-    background: rgba(0, 10, 4, .96);
-    border: 1px solid rgba(0, 255, 65, .35);
-    box-shadow: 0 0 30px rgba(0, 0, 0, .7), 0 0 20px rgba(0, 255, 65, .12);
-    max-height: 220px;
-    overflow-y: auto;
-    display: none;
-  }
-  .search-results.active { display: block; }
-
-  .search-result-item {
-    padding: 9px 14px;
-    border-bottom: 1px solid rgba(0, 255, 65, .1);
-    cursor: pointer;
-    font-size: 12px;
-    letter-spacing: .03em;
-    color: #a8f0bd;
-    transition: background .15s ease;
-  }
-  .search-result-item:hover {
-    background: rgba(0, 255, 65, .12);
-    color: #fff;
-  }
-  .search-result-item .sr-title { color: var(--acc); display: block; margin-bottom: 2px; }
-  .search-result-item .sr-sub { font-size: 10px; color: var(--dim); }
-
-  .map-readout {
-    position: absolute;
-    left: 14px;
-    bottom: 12px;
-    z-index: 10;
-    font-size: 11px;
-    letter-spacing: .1em;
-    color: rgba(0, 255, 65, .9);
-    text-shadow: 0 0 10px rgba(0, 255, 65, .6);
-    pointer-events: none;
-    line-height: 1.7;
-  }
-  .map-readout .dim { color: var(--dim); font-size: 9.5px; letter-spacing: .16em; text-shadow: none; }
-
-  /* ── live location pulse ── */
-  .live-pulse {
-    width: 18px; height: 18px;
-    border-radius: 50%;
-    background: #00ff41;
-    box-shadow: 0 0 20px #00ff41, 0 0 40px rgba(0, 255, 65, .6);
-    border: 2px solid rgba(255, 255, 255, .85);
-    position: relative;
-  }
-  .live-pulse::after {
-    content: '';
-    position: absolute;
-    inset: -8px;
-    border: 1px solid rgba(0, 255, 65, .6);
-    border-radius: 50%;
-    animation: livePing 2s ease-out infinite;
-  }
-  @keyframes livePing {
-    0%   { transform: scale(.7); opacity: 1; }
-    100% { transform: scale(2.4); opacity: 0; }
-  }
-
-  /* ── destination pin ── */
-  .dest-pin {
-    width: 16px; height: 16px;
-    background: var(--amber);
-    border-radius: 50% 50% 50% 0;
-    transform: rotate(-45deg);
-    border: 2px solid rgba(0, 0, 0, .65);
-    box-shadow: 0 0 18px var(--amber), 0 0 36px rgba(255, 204, 0, .5);
-  }
-
-  /* ── route info bar ── */
-  .route-info {
-    position: absolute;
-    bottom: 54px;
-    left: 14px;
-    right: 14px;
-    z-index: 12;
-    display: none;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 8px 12px;
-    background: rgba(0, 10, 4, .94);
-    border: 1px solid rgba(0, 255, 65, .5);
-    box-shadow: 0 0 24px rgba(0, 255, 65, .2);
-    font-size: 11px;
-    letter-spacing: .06em;
-    color: #d9ffe4;
-  }
-  .route-info.show { display: flex; animation: bootLine .25s ease both; }
-  .route-info .ri-dist { color: var(--acc); text-shadow: 0 0 8px rgba(0, 255, 65, .6); }
-  .route-info .ri-dur  { color: var(--green); }
-  .route-info .ri-clear {
-    color: var(--amber);
-    background: none;
-    border: 1px solid rgba(255, 204, 0, .4);
-    font-family: var(--font-hud);
-    font-size: 9px;
-    letter-spacing: .14em;
-    padding: 2px 7px;
-    cursor: pointer;
-  }
-  .route-info .ri-clear:hover { background: rgba(255, 204, 0, .12); }
-
-  /* ── map action buttons (relocate + locate) ── */
-  .map-actions {
-    position: absolute;
-    right: 14px;
-    bottom: 54px;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    transition: bottom .2s ease;
-  }
-  .route-info.show ~ .map-actions { bottom: 100px; }
-
-  .map-btn {
-    width: 38px;
-    height: 38px;
-    display: grid;
-    place-items: center;
-    background: rgba(0, 10, 4, .9);
-    border: 1px solid rgba(0, 255, 65, .45);
-    color: var(--acc);
-    font-size: 18px;
-    cursor: pointer;
-    box-shadow: 0 0 18px rgba(0, 255, 65, .25);
-    transition: background .15s ease, box-shadow .15s ease, transform .1s ease;
-    font-family: var(--font-hud);
-    padding: 0;
-  }
-  .map-btn:hover  { background: rgba(0, 255, 65, .16); box-shadow: 0 0 26px rgba(0, 255, 65, .5); }
-  .map-btn:active { transform: scale(.94); }
-  .map-btn.spinning { animation: spin 1.5s linear infinite; }
-
-  .map-btn.locate-btn.active {
-    background: var(--acc);
-    color: #00200a;
-    box-shadow: 0 0 30px rgba(0, 255, 65, .8);
-  }
-
-  .relocate-btn {
-    color: var(--amber);
-    border-color: rgba(255, 204, 0, .45);
-    box-shadow: 0 0 18px rgba(255, 204, 0, .2);
-  }
-  .relocate-btn:hover { background: rgba(255, 204, 0, .16); box-shadow: 0 0 26px rgba(255, 204, 0, .5); }
-  .relocate-btn.spinning { animation: spin 1.1s linear infinite; }
-  .relocate-btn.active {
-    background: var(--amber);
-    color: #200f00;
-    box-shadow: 0 0 30px rgba(255, 204, 0, .85);
-  }
-  .relocate-btn svg { display: block; }
-
-  /* ═══════════════ DIGITAL COMPASS ═══════════════ */
-
-  .compass { padding: 10px 12px 14px; display: grid; place-items: center; }
-  .compass svg { width: 100%; max-width: 190px; height: auto; display: block; }
-
-  .c-ring  { fill: none; stroke: rgba(0, 255, 65, .3); stroke-width: 1; }
-  .c-ring2 { fill: none; stroke: rgba(0, 255, 65, .15); stroke-width: 1; stroke-dasharray: 2 5; }
-  .c-tick  { stroke: rgba(0, 255, 65, .5); stroke-width: 1; }
-  .c-tick-major { stroke: rgba(0, 255, 65, .95); stroke-width: 1.6; }
-  .cardinal {
-    fill: rgba(0, 255, 65, .95);
-    font-family: var(--font-hud);
-    font-size: 11px;
-    letter-spacing: .1em;
-    text-anchor: middle;
-  }
-  .cardinal.n { fill: var(--amber); }
-
-  #needle {
-    transform-box: view-box;
-    transform-origin: 100px 100px;
-    will-change: transform;
-  }
-  .n-needle { fill: rgba(255, 51, 85, .92); filter: drop-shadow(0 0 6px rgba(255, 51, 85, .8)); }
-  .s-needle { fill: rgba(0, 255, 65, .6); }
-  .hub { fill: #001208; stroke: rgba(0, 255, 65, .9); stroke-width: 1.2; }
-
-  /* ═══════════════ ENVIRONMENT STATS ═══════════════ */
-
-  .stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1px;
-    background: var(--line);
-    flex: 1;
-  }
-
-  .stat {
-    background: rgba(2, 12, 6, .94);
-    padding: 9px 12px 11px;
-    min-width: 0;
-  }
-
-  .stat-label {
-    display: block;
-    font-size: 9.5px;
-    letter-spacing: .2em;
-    color: var(--dim);
-    margin-bottom: 4px;
-  }
-
-  .stat-value {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-    font-family: var(--font-title);
-    font-size: 19px;
-    font-weight: 500;
-    color: #d9ffe4;
-    text-shadow: 0 0 14px rgba(0, 255, 65, .65);
-    line-height: 1.1;
-  }
-  .stat-value em {
-    font-style: normal;
-    font-family: var(--font-hud);
-    font-size: 10px;
-    color: var(--acc);
-    letter-spacing: .1em;
-  }
-
-  .wind-arrow {
-    display: inline-block;
-    font-size: 12px;
-    color: var(--acc);
-    transition: transform .9s cubic-bezier(.3, .8, .4, 1);
-    transform-origin: center;
-  }
-
-  .bar {
-    position: relative;
-    height: 3px;
-    margin-top: 9px;
-    background: rgba(0, 255, 65, .14);
-    overflow: hidden;
-  }
-  .bar i {
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: 40%;
-    background: linear-gradient(90deg, var(--acc), var(--green));
-    box-shadow: 0 0 10px rgba(0, 255, 65, .9);
-    transition: width .9s cubic-bezier(.3, .8, .4, 1);
-  }
-  .bar.amber i { background: linear-gradient(90deg, var(--amber), var(--red)); box-shadow: 0 0 10px rgba(255, 204, 0, .9); }
-
-  /* ═══════════════ BOOT / CRT TERMINAL ═══════════════ */
-
-  .boot {
+  .entry {
     position: fixed;
     inset: 0;
-    z-index: 10000;
+    z-index: 100;
     display: grid;
     place-items: center;
     padding: 24px;
-    background: #000;
-    font-family: var(--font-hud);
     overflow: hidden;
-    transition: opacity .85s ease, visibility .85s ease;
+    transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.8s;
   }
 
-  .boot.done { opacity: 0; visibility: hidden; pointer-events: none; }
-
-  .boot::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    background:
-      radial-gradient(circle at 50% 42%, rgba(0, 255, 65, .10), transparent 58%),
-      radial-gradient(circle at 50% 50%, transparent 45%, rgba(0, 0, 0, .92) 100%);
-  }
-
-  .boot::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    z-index: 5;
-    background: repeating-linear-gradient(0deg,
-      rgba(0, 0, 0, .55) 0 1px,
-      rgba(0, 0, 0, 0) 1px 3px);
-    opacity: .6;
-    animation: crtScanShift 10s linear infinite;
-  }
-  @keyframes crtScanShift { to { background-position: 0 300px; } }
-
-  .crt-scan {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 0;
-    height: 140px;
-    z-index: 6;
-    pointer-events: none;
-    background: linear-gradient(to bottom, transparent, rgba(0, 255, 65, .08), transparent);
-    animation: crtScanDown 7s linear infinite;
-  }
-  @keyframes crtScanDown {
-    0%   { transform: translateY(-160px); }
-    100% { transform: translateY(100vh); }
-  }
-
-  .boot-frame {
-    position: relative;
-    z-index: 2;
-    width: min(760px, 100%);
-    padding: 26px 30px 30px;
-    border: 1px solid rgba(0, 255, 65, .38);
-    background: rgba(0, 8, 3, .82);
-    box-shadow:
-      0 0 80px rgba(0, 255, 65, .16),
-      inset 0 0 110px rgba(0, 255, 65, .045);
-    animation: crtOn .9s ease-out both, crtFlicker 4s 1s infinite;
-  }
-
-  @keyframes crtOn {
-    0%   { transform: scaleY(.02); opacity: 0; filter: brightness(3.5); }
-    45%  { transform: scaleY(1.03); opacity: 1; }
-    100% { transform: scaleY(1); opacity: 1; filter: brightness(1); }
-  }
-
-  @keyframes crtFlicker {
-    0%, 91%, 94%, 100% { opacity: 1; }
-    92% { opacity: .78; }
-    93% { opacity: 1; }
-    96% { opacity: .88; }
-    97% { opacity: 1; }
-  }
-
-  .boot-frame::before,
-  .boot-frame::after {
-    content: '';
-    position: absolute;
-    width: 18px;
-    height: 18px;
-    border: 1px solid var(--acc);
-    opacity: .9;
-    box-shadow: 0 0 10px rgba(0, 255, 65, .6);
-  }
-  .boot-frame::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
-  .boot-frame::after  { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
-
-  .boot-top {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    padding-bottom: 16px;
-    margin-bottom: 18px;
-    border-bottom: 1px solid rgba(0, 255, 65, .18);
-  }
-
-  .boot-logo {
-    width: 30px;
-    height: 30px;
-    flex: 0 0 auto;
-    border: 1px solid var(--acc);
-    transform: rotate(45deg);
-    position: relative;
-    box-shadow: 0 0 22px rgba(0, 255, 65, .7), inset 0 0 14px rgba(0, 255, 65, .4);
-    animation: bootPulse 2.4s ease-in-out infinite;
-  }
-  .boot-logo::after {
-    content: '';
-    position: absolute;
-    inset: 9px;
-    background: var(--acc);
-    box-shadow: 0 0 14px var(--acc);
-  }
-  @keyframes bootPulse {
-    0%, 100% { box-shadow: 0 0 22px rgba(0, 255, 65, .7), inset 0 0 14px rgba(0, 255, 65, .4); }
-    50%      { box-shadow: 0 0 36px rgba(0, 255, 65, 1), inset 0 0 20px rgba(0, 255, 65, .6); }
-  }
-
-  .boot-brand {
-    font-family: var(--font-title);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: .3em;
-    color: #ccffd8;
-    text-shadow: 0 0 16px rgba(0, 255, 65, .85), 0 0 34px rgba(0, 255, 65, .35);
-  }
-  .boot-sub {
-    margin-top: 4px;
-    font-size: 9.5px;
-    letter-spacing: .24em;
-    color: var(--dim);
-  }
-
-  .boot-log {
-    min-height: 218px;
-    font-size: 12.5px;
-    line-height: 1.95;
-    overflow: hidden;
-  }
-
-  .boot-line {
-    display: flex;
-    gap: 10px;
-    align-items: baseline;
-    animation: bootLine .2s ease both;
-  }
-  @keyframes bootLine {
-    from { opacity: 0; transform: translateX(-8px); }
-    to   { opacity: 1; transform: none; }
-  }
-
-  .bt-prompt {
-    color: #3fbf6a;
-    flex: 0 0 auto;
-    text-shadow: 0 0 8px rgba(0, 255, 65, .45);
-  }
-  .bt-cmd {
-    color: #ccffd8;
-    letter-spacing: .05em;
-    text-shadow: 0 0 10px rgba(0, 255, 65, .5);
-  }
-
-  .bt-tag {
-    flex: 0 0 auto;
-    min-width: 7ch;
-    color: var(--acc);
-    letter-spacing: .06em;
-    text-shadow: 0 0 8px rgba(0, 255, 65, .55);
-  }
-  .bt-tag.warn { color: var(--amber); text-shadow: 0 0 10px rgba(255, 204, 0, .55); }
-
-  .bt-txt {
-    color: #a6ffc0;
-    letter-spacing: .05em;
-    overflow-wrap: anywhere;
-  }
-
-  .boot-line.hi .bt-txt {
-    color: #e6ffec;
-    text-shadow: 0 0 12px rgba(0, 255, 65, .8);
-  }
-  .boot-line.warn .bt-txt {
-    color: var(--amber);
-    text-shadow: 0 0 12px rgba(255, 204, 0, .6);
-  }
-
-  .boot-progress {
-    height: 3px;
-    margin-top: 18px;
-    background: rgba(0, 255, 65, .14);
-    overflow: hidden;
-  }
-  .boot-progress i {
-    display: block;
-    height: 100%;
-    width: 0;
-    background: linear-gradient(90deg, var(--acc), var(--green));
-    box-shadow: 0 0 12px rgba(0, 255, 65, 1);
-    transition: width .25s ease;
-  }
-
-  .boot-status {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 10px;
-    font-size: 10px;
-    letter-spacing: .22em;
-    color: var(--dim);
-  }
-  .bs-left { display: inline-flex; align-items: center; color: rgba(0, 255, 65, .75); }
-  .boot-status .skip { color: rgba(0, 255, 65, .35); }
-
-  .bt-cursor {
-    display: inline-block;
-    width: .58em;
-    height: 1em;
-    margin-left: 5px;
-    background: var(--acc);
-    box-shadow: 0 0 12px var(--acc);
-    animation: blink 1s steps(1) infinite;
-    vertical-align: -1px;
-  }
-  @keyframes blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
-
-  /* ── clearance code panel ── */
-
-  .auth {
-    display: none;
-    margin-top: 22px;
-    padding-top: 22px;
-    border-top: 1px solid rgba(0, 255, 65, .18);
-    text-align: center;
-  }
-  .auth.show { display: block; animation: bootLine .45s ease both; }
-
-  .auth-title {
-    font-family: var(--font-title);
-    font-size: 12px;
-    letter-spacing: .28em;
-    color: var(--acc);
-    text-shadow: 0 0 16px rgba(0, 255, 65, .8);
-  }
-  .auth-sub {
-    margin-top: 7px;
-    font-size: 10px;
-    letter-spacing: .22em;
-    color: var(--dim);
-  }
-
-  .code-wrap {
-    position: relative;
-    display: inline-flex;
-    margin-top: 18px;
-  }
-
-  .code-boxes { display: flex; gap: 12px; }
-
-  .code-boxes span {
-    width: 56px;
-    height: 68px;
-    display: grid;
-    place-items: center;
-    font-family: var(--font-title);
-    font-size: 26px;
-    font-weight: 500;
-    color: #d9ffe4;
-    border: 1px solid rgba(0, 255, 65, .4);
-    background: rgba(0, 255, 65, .05);
-    box-shadow: inset 0 0 24px rgba(0, 255, 65, .06), 0 0 14px rgba(0, 255, 65, .1);
-    text-shadow: 0 0 14px rgba(0, 255, 65, .9);
-    transition: border-color .2s ease, box-shadow .2s ease, color .2s ease;
-  }
-
-  .code-boxes span:not(.filled)::after {
-    content: '_';
-    color: rgba(0, 255, 65, .4);
-    animation: blink 1.1s step-end infinite;
-  }
-
-  .code-boxes span.filled {
-    border-color: rgba(0, 255, 65, .9);
-    box-shadow: inset 0 0 30px rgba(0, 255, 65, .14), 0 0 22px rgba(0, 255, 65, .45);
-  }
-
-  .code-boxes.denied span {
-    border-color: var(--red);
-    color: var(--red);
-    box-shadow: 0 0 24px rgba(255, 51, 85, .55), inset 0 0 24px rgba(255, 51, 85, .14);
-    animation: shake .42s ease;
-  }
-
-  .code-boxes.granted span {
-    border-color: var(--green);
-    color: var(--green);
-    box-shadow: 0 0 26px rgba(125, 255, 168, .6), inset 0 0 24px rgba(125, 255, 168, .14);
-  }
-
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    20%      { transform: translateX(-7px); }
-    40%      { transform: translateX(7px); }
-    60%      { transform: translateX(-4px); }
-    80%      { transform: translateX(4px); }
-  }
-
-  .auth-input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: 0;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: transparent;
-    caret-color: transparent;
-    font-size: 16px;
-    cursor: text;
-  }
-
-  .auth-msg {
-    min-height: 16px;
-    margin-top: 15px;
-    font-size: 10.5px;
-    letter-spacing: .18em;
-    color: var(--dim);
-    transition: color .2s ease;
-  }
-  .auth-msg.denied  { color: var(--red);   text-shadow: 0 0 12px rgba(255, 51, 85, .6); }
-  .auth-msg.granted { color: var(--green); text-shadow: 0 0 12px rgba(125, 255, 168, .7); }
-
-  .keypad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    width: 236px;
-    margin: 16px auto 0;
-  }
-
-  .keypad button {
-    font-family: var(--font-title);
-    font-size: 14px;
-    font-weight: 500;
-    letter-spacing: .08em;
-    color: var(--acc);
-    background: rgba(0, 255, 65, .06);
-    border: 1px solid rgba(0, 255, 65, .28);
-    padding: 10px 0;
-    cursor: pointer;
-    transition: background .15s ease, box-shadow .15s ease, transform .1s ease;
-    text-shadow: 0 0 10px rgba(0, 255, 65, .5);
-  }
-  .keypad button:hover  { background: rgba(0, 255, 65, .18); box-shadow: 0 0 16px rgba(0, 255, 65, .45); }
-  .keypad button:active { transform: scale(.95); }
-  .keypad button[data-key="clr"] { color: var(--amber); border-color: rgba(255, 204, 0, .35); text-shadow: 0 0 10px rgba(255, 204, 0, .5); font-size: 11px; }
-  .keypad button[data-key="clr"]:hover { background: rgba(255, 204, 0, .16); box-shadow: 0 0 16px rgba(255, 204, 0, .4); }
-  .keypad button[data-key="ent"] { color: var(--green); border-color: rgba(125, 255, 168, .4); text-shadow: 0 0 10px rgba(125, 255, 168, .6); font-size: 11px; }
-  .keypad button[data-key="ent"]:hover { background: rgba(125, 255, 168, .16); box-shadow: 0 0 16px rgba(125, 255, 168, .45); }
-
-  /* ═══════════════ LEAFLET OVERRIDES ═══════════════ */
-
-  .leaflet-container { background: #000a04; font-family: var(--font-hud); }
-
-  .leaflet-control-zoom a {
-    background: rgba(0, 10, 4, .9) !important;
-    color: var(--acc) !important;
-    border: 1px solid rgba(0, 255, 65, .35) !important;
-    text-shadow: 0 0 8px var(--acc);
-  }
-  .leaflet-control-zoom a:hover { background: rgba(0, 255, 65, .18) !important; }
-
-  .custom-marker {
-    width: 14px; height: 14px;
-    border-radius: 50%;
-    background: var(--acc);
-    box-shadow: 0 0 16px var(--acc), 0 0 32px rgba(0, 255, 65, .55);
-    border: 2px solid rgba(255, 255, 255, .7);
-  }
-
-  .leaflet-popup-content-wrapper {
-    background: rgba(0, 10, 4, .96);
-    color: #d9ffe4;
-    border: 1px solid rgba(0, 255, 65, .45);
-    border-radius: 2px;
-    box-shadow: 0 0 24px rgba(0, 255, 65, .28);
-  }
-  .leaflet-popup-tip { background: rgba(0, 10, 4, .96); border: 1px solid rgba(0, 255, 65, .45); }
-  .leaflet-popup-content { font-family: var(--font-hud); font-size: 11.5px; }
-
-  /* ═══════════════ BASE LAYER TOGGLE ═══════════════ */
-
-  .layer-toggle { display: flex; gap: 5px; }
-
-  .lt-btn {
-    font-family: var(--font-hud);
-    font-size: 9px;
-    letter-spacing: .16em;
-    color: var(--dim);
-    background: rgba(0, 255, 65, .04);
-    border: 1px solid rgba(0, 255, 65, .22);
-    padding: 3px 8px;
-    cursor: pointer;
-    transition: color .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
-  }
-  .lt-btn:hover { color: var(--acc); border-color: rgba(0, 255, 65, .55); }
-  .lt-btn.active {
-    color: #00200a;
-    background: var(--acc);
-    border-color: var(--acc);
-    box-shadow: 0 0 16px rgba(0, 255, 65, .65);
-  }
-
-  /* satellite imagery tint so the HUD stays readable */
-  #map.sat-mode .leaflet-tile-pane {
-    filter: saturate(.85) brightness(.88) contrast(1.06);
-  }
-
-  /* ═══════════════ GAIA — AI ASSISTANT ═══════════════ */
-
-  .gaia-orb {
-    position: fixed;
-    left: 50%;
-    bottom: 16px;
-    transform: translateX(-50%);
-    width: 54px;
-    height: 54px;
-    border-radius: 50%;
-    display: grid;
-    place-items: center;
-    background: radial-gradient(circle at 50% 40%, rgba(0, 255, 65, .30), rgba(0, 20, 8, .96));
-    border: 1px solid rgba(0, 255, 65, .6);
-    color: var(--acc);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-    z-index: 600;
-    box-shadow: 0 0 24px rgba(0, 255, 65, .45), inset 0 0 18px rgba(0, 255, 65, .2);
-    transition: transform .15s ease, box-shadow .2s ease, color .2s ease, border-color .2s ease;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .gaia-orb:hover { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 38px rgba(0, 255, 65, .75); }
-  .gaia-orb:active { transform: translateX(-50%) scale(.96); }
-
-  .gaia-orb::before {
-    content: '';
-    position: absolute;
-    inset: -6px;
-    border-radius: 50%;
-    border: 1px solid rgba(0, 255, 65, .35);
-    animation: livePing 2.6s ease-out infinite;
-    pointer-events: none;
-  }
-
-  .gaia-orb.listening {
-    border-color: var(--amber);
-    color: var(--amber);
-    box-shadow: 0 0 34px rgba(255, 204, 0, .7), inset 0 0 18px rgba(255, 204, 0, .2);
-  }
-  .gaia-orb.listening::before { border-color: rgba(255, 204, 0, .5); }
-
-  .gaia-panel {
-    position: fixed;
-    left: 50%;
-    bottom: 82px;
-    transform: translateX(-50%) translateY(12px);
-    width: min(400px, calc(100vw - 20px));
-    max-height: min(62vh, 520px);
-    display: flex;
-    flex-direction: column;
-    background: rgba(0, 10, 4, .96);
-    border: 1px solid rgba(0, 255, 65, .42);
-    box-shadow: 0 0 40px rgba(0, 0, 0, .8), 0 0 30px rgba(0, 255, 65, .16);
-    backdrop-filter: blur(6px);
-    z-index: 601;
+  .entry.hidden {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    transition: opacity .22s ease, transform .22s ease, visibility .22s;
-  }
-  .gaia-panel.open {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: translateX(-50%) translateY(0);
   }
 
-  .gaia-head {
+  .entry-bg {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(0, 212, 255, 0.08), transparent 55%),
+      radial-gradient(circle at 80% 80%, rgba(124, 58, 237, 0.08), transparent 50%),
+      radial-gradient(circle at 50% 50%, #0a1628 0%, #05080f 70%);
+    animation: bgShift 14s ease-in-out infinite alternate;
+  }
+
+  @keyframes bgShift {
+    from { filter: hue-rotate(0deg); }
+    to   { filter: hue-rotate(18deg); }
+  }
+
+  .entry-content {
+    position: relative;
+    z-index: 2;
+    text-align: center;
+    max-width: 480px;
+    animation: entryFade 0.9s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+
+  @keyframes entryFade {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .entry-logo {
+    width: 100px;
+    height: 100px;
+    margin: 0 auto 24px;
+    filter: drop-shadow(0 0 24px rgba(0, 212, 255, 0.5));
+  }
+
+  .entry-logo svg { width: 100%; height: 100%; display: block; }
+
+  .ring-spin {
+    transform-origin: 60px 60px;
+    animation: spin 9s linear infinite;
+  }
+  .ring-spin-rev {
+    transform-origin: 60px 60px;
+    animation: spin 14s linear infinite reverse;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .entry-title {
+    font-weight: 800;
+    font-size: clamp(36px, 8vw, 56px);
+    letter-spacing: 0.2em;
+    background: linear-gradient(135deg, #e8f4ff 0%, #00d4ff 50%, #7c3aed 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px;
+  }
+
+  .entry-sub {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.4em;
+    color: var(--accent);
+    margin-bottom: 24px;
+  }
+
+  .entry-desc {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--dim);
+    margin-bottom: 36px;
+  }
+
+  .enter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 32px;
+    min-height: 54px;
+    background: linear-gradient(135deg, #00d4ff, #7c3aed);
+    color: #05080f;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    border: 0;
+    border-radius: 100px;
+    cursor: pointer;
+    box-shadow: 0 0 32px rgba(0, 212, 255, 0.4), 0 8px 24px rgba(0, 0, 0, 0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+
+  .enter-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 48px rgba(0, 212, 255, 0.6), 0 12px 32px rgba(0, 0, 0, 0.5);
+  }
+  .enter-btn:active { transform: translateY(0) scale(0.98); }
+
+  .enter-btn-icon { width: 18px; height: 18px; }
+
+  .entry-note {
+    margin-top: 20px;
+    font-size: 11px;
+    color: rgba(232, 244, 255, 0.3);
+    letter-spacing: 0.05em;
+  }
+
+  /* ═══ APP HUD ═══ */
+
+  .app {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease 0.2s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding:
+      calc(16px + env(safe-area-inset-top))
+      calc(20px + env(safe-area-inset-right))
+      calc(16px + env(safe-area-inset-bottom))
+      calc(20px + env(safe-area-inset-left));
+  }
+
+  .app.visible { opacity: 1; }
+
+  .hud-top {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 10px 12px;
-    border-bottom: 1px solid rgba(0, 255, 65, .18);
-    background: linear-gradient(90deg, rgba(0, 255, 65, .1), transparent 70%);
+    gap: 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-logo {
+    width: 32px;
+    height: 32px;
+    filter: drop-shadow(0 0 12px rgba(0, 212, 255, 0.5));
     flex: 0 0 auto;
   }
-  .gaia-id { display: flex; align-items: center; gap: 10px; }
-  .gaia-dot {
-    width: 8px; height: 8px;
-    border-radius: 50%;
-    background: var(--green);
-    box-shadow: 0 0 10px var(--green);
-    animation: pulse 2s ease-in-out infinite;
-  }
-  .gaia-title {
-    font-family: var(--font-title);
-    font-size: 11px;
+
+  .brand-name {
     font-weight: 700;
-    letter-spacing: .28em;
-    color: var(--acc);
-    text-shadow: 0 0 12px rgba(0, 255, 65, .8);
-  }
-  .gaia-sub { font-size: 9px; letter-spacing: .2em; color: var(--dim); margin-top: 2px; }
-
-  .gaia-head-actions { display: flex; gap: 6px; }
-  .gaia-mini {
-    width: 26px; height: 26px;
-    display: grid;
-    place-items: center;
-    background: transparent;
-    border: 1px solid rgba(0, 255, 65, .3);
-    color: var(--acc);
-    font-size: 11px;
-    cursor: pointer;
-    transition: background .15s ease, color .15s ease, border-color .15s ease;
-  }
-  .gaia-mini:hover { background: rgba(0, 255, 65, .15); }
-  .gaia-mini.on {
-    background: var(--amber);
-    border-color: var(--amber);
-    color: #201000;
-  }
-
-  .gaia-log {
-    flex: 1 1 auto;
-    min-height: 140px;
-    overflow-y: auto;
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    font-size: 12px;
-    line-height: 1.5;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(0, 255, 65, .35) transparent;
-  }
-  .gaia-log::-webkit-scrollbar { width: 6px; }
-  .gaia-log::-webkit-scrollbar-thumb { background: rgba(0, 255, 65, .3); }
-
-  .gaia-msg {
-    max-width: 88%;
-    padding: 7px 10px;
-    border-left: 2px solid var(--acc);
-    background: rgba(0, 255, 65, .06);
-    color: #ccffd8;
-    letter-spacing: .02em;
-    animation: bootLine .22s ease both;
-  }
-  .gaia-msg.user {
-    align-self: flex-end;
-    text-align: right;
-    border-left: 0;
-    border-right: 2px solid var(--amber);
-    background: rgba(255, 204, 0, .07);
-    color: #ffe9a8;
-  }
-  .gaia-msg.dim { opacity: .72; font-size: 11px; }
-
-  .gaia-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    padding: 0 12px 10px;
-    flex: 0 0 auto;
-  }
-  .gaia-chips button {
-    font-family: var(--font-hud);
-    font-size: 9px;
-    letter-spacing: .14em;
-    color: var(--acc);
-    background: rgba(0, 255, 65, .06);
-    border: 1px solid rgba(0, 255, 65, .3);
-    padding: 4px 8px;
-    cursor: pointer;
-    transition: background .15s ease, box-shadow .15s ease;
-  }
-  .gaia-chips button:hover { background: rgba(0, 255, 65, .18); box-shadow: 0 0 14px rgba(0, 255, 65, .35); }
-
-  .gaia-input-row {
-    display: flex;
-    gap: 8px;
-    padding: 10px 12px 12px;
-    border-top: 1px solid rgba(0, 255, 65, .16);
-    flex: 0 0 auto;
-  }
-  .gaia-input-row input {
-    flex: 1;
-    min-width: 0;
-    background: rgba(0, 255, 65, .04);
-    border: 1px solid rgba(0, 255, 65, .28);
-    color: #d9ffe4;
-    font-family: var(--font-hud);
-    font-size: 12px;
-    letter-spacing: .04em;
-    padding: 9px 10px;
-    outline: none;
-  }
-  .gaia-input-row input::placeholder { color: rgba(0, 255, 65, .4); }
-  .gaia-input-row input:focus {
-    border-color: rgba(0, 255, 65, .7);
-    box-shadow: 0 0 16px rgba(0, 255, 65, .2);
-  }
-  .gaia-input-row button {
-    width: 38px;
-    flex: 0 0 auto;
-    background: rgba(0, 255, 65, .1);
-    border: 1px solid rgba(0, 255, 65, .4);
-    color: var(--acc);
     font-size: 14px;
-    cursor: pointer;
-    transition: background .15s ease;
-  }
-  .gaia-input-row button:hover { background: rgba(0, 255, 65, .22); }
-
-  /* ═══════════════ LANDSCAPE GATE (rotate prompt) ═══════════════ */
-
-  html.rotate-locked,
-  html.rotate-locked body { overflow: hidden !important; }
-
-  .rotate-gate {
-    position: fixed;
-    inset: 0;
-    z-index: 10050; /* above the boot terminal (10000) */
-    display: none;
-    place-items: center;
-    padding: 24px;
-    background:
-      radial-gradient(circle at 50% 45%, rgba(0, 255, 65, .09), transparent 62%),
-      rgba(0, 5, 2, .975);
-    font-family: var(--font-hud);
-    text-align: center;
-  }
-  .rotate-gate.show { display: grid; }
-
-  .rotate-gate::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: repeating-linear-gradient(0deg,
-      rgba(0, 0, 0, .55) 0 1px,
-      transparent 1px 3px);
-    opacity: .4;
-    mix-blend-mode: multiply;
+    letter-spacing: 0.24em;
+    color: var(--text);
   }
 
-  .rotate-card {
-    position: relative;
-    z-index: 2;
-    width: min(360px, 100%);
-    animation: bootLine .35s ease both;
+  .brand-sub {
+    font-size: 9px;
+    letter-spacing: 0.24em;
+    color: var(--dim);
+    margin-top: 2px;
   }
 
-  .rotate-icon {
-    color: var(--acc);
-    margin-bottom: 18px;
-    filter: drop-shadow(0 0 14px rgba(0, 255, 65, .6));
-  }
-  .rotate-icon svg {
-    width: 66px;
-    height: 66px;
-    display: inline-block;
-    animation: rotateNudge 2.6s ease-in-out infinite;
-  }
-  @keyframes rotateNudge {
-    0%, 18%   { transform: rotate(0deg); }
-    46%, 68%  { transform: rotate(-90deg); }
-    96%, 100% { transform: rotate(0deg); }
+  .hud-top-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
   }
 
-  .rotate-title {
-    font-family: var(--font-title);
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: .26em;
-    color: var(--acc);
-    text-shadow: 0 0 18px rgba(0, 255, 65, .85);
-  }
-
-  .rotate-sub {
-    margin-top: 12px;
-    font-size: 10px;
-    line-height: 2;
-    letter-spacing: .18em;
+  .time {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
     color: var(--dim);
   }
 
-  .rotate-btn {
-    display: inline-block;
-    margin-top: 26px;
-    padding: 13px 24px;
-    font-family: var(--font-title);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: .22em;
-    color: #00200a;
-    background: var(--acc);
-    border: 1px solid var(--acc);
+  .hud-btn {
+    pointer-events: auto;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    background: rgba(5, 8, 15, 0.6);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--accent);
     cursor: pointer;
-    box-shadow: 0 0 26px rgba(0, 255, 65, .6);
-    transition: box-shadow .2s ease, transform .1s ease, background .2s ease;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    transition: background 0.2s, border-color 0.2s, transform 0.1s;
   }
-  .rotate-btn:hover  { box-shadow: 0 0 40px rgba(0, 255, 65, .95); }
-  .rotate-btn:active { transform: scale(.96); }
 
-  .rotate-btn.manual {
-    background: transparent;
-    color: var(--amber);
-    border-color: rgba(255, 204, 0, .5);
-    box-shadow: none;
+  .hud-btn:hover {
+    background: rgba(0, 212, 255, 0.15);
+    border-color: rgba(0, 212, 255, 0.5);
   }
-  .rotate-btn.manual:hover { background: rgba(255, 204, 0, .12); }
+  .hud-btn:active { transform: scale(0.94); }
 
-  .rotate-btn.nudge { animation: gateNudge .42s ease; }
-  @keyframes gateNudge {
-    0%, 100% { transform: translateX(0); }
-    25%      { transform: translateX(-6px); }
-    75%      { transform: translateX(6px); }
+  .hud-btn svg { width: 18px; height: 18px; }
+
+  .hud-btn .icon-exit { display: none; }
+  .hud-btn.is-fullscreen .icon-enter { display: none; }
+  .hud-btn.is-fullscreen .icon-exit  { display: block; }
+
+  .hud-bottom {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+  }
+
+  .hint {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--dim);
+    padding: 8px 16px;
+    background: rgba(5, 8, 15, 0.5);
+    border: 1px solid var(--line);
+    border-radius: 100px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.6s ease;
+    white-space: nowrap;
+  }
+  .hint.show { opacity: 1; }
+
+  /* ═══ ROTATE OVERLAY ═══ */
+
+  .rotate {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: rgba(5, 8, 15, 0.97);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.4s ease, visibility 0.4s;
+  }
+
+  .rotate.show {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .rotate-card {
+    text-align: center;
+    max-width: 340px;
+    animation: rotateFade 0.5s ease both;
+  }
+
+  @keyframes rotateFade {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  .rotate-icon {
+    color: var(--accent);
+    margin-bottom: 24px;
+    filter: drop-shadow(0 0 20px rgba(0, 212, 255, 0.6));
+  }
+
+  .rotate-icon svg {
+    width: 72px;
+    height: 72px;
+    animation: rotateNudge 2.4s ease-in-out infinite;
+  }
+
+  @keyframes rotateNudge {
+    0%, 15%, 100% { transform: rotate(0deg); }
+    45%, 65%      { transform: rotate(-90deg); }
+  }
+
+  .rotate-title {
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.3em;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  .rotate-text {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--dim);
+    margin-bottom: 24px;
   }
 
   .rotate-skip {
-    display: block;
-    margin: 16px auto 0;
     background: none;
-    border: 0;
-    padding: 4px 6px;
-    color: rgba(0, 255, 65, .45);
-    font-family: var(--font-hud);
-    font-size: 9px;
-    letter-spacing: .2em;
+    border: 1px solid var(--line);
+    color: var(--dim);
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    padding: 10px 20px;
+    border-radius: 100px;
     cursor: pointer;
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    transition: color .15s ease;
+    transition: color 0.2s, border-color 0.2s;
   }
-  .rotate-skip:hover { color: rgba(0, 255, 65, .85); }
-
-  /* ═══════════════ RESPONSIVE ═══════════════ */
-
-  @media (max-width: 980px) {
-    body { overflow: auto; }
-    .app { height: auto; min-height: 100vh; }
-    main { grid-template-columns: 1fr; }
-    .map-panel { min-height: 480px; }
-    .side { grid-template-rows: auto auto; }
-    .status-row { gap: 6px 14px; font-size: 9.5px; }
-    .brand h1 { font-size: 11px; letter-spacing: .2em; }
+  .rotate-skip:hover {
+    color: var(--text);
+    border-color: rgba(0, 212, 255, 0.5);
   }
 
-  @media (max-width: 760px) {
-    #deviceStatus .gl-ds-clock { display: none; }
-  }
+  /* ═══ RESPONSIVE ═══ */
 
   @media (max-width: 560px) {
-    .status-row .status:first-child { display: none; }
-    .app { padding: 8px; gap: 8px; }
-    .search-container { flex-direction: column; right: 56px; }
-    .search-results { right: 56px; }
-
-    .boot { padding: 12px; }
-    .boot-frame { padding: 20px 16px 24px; }
-    .boot-brand { font-size: 11px; letter-spacing: .2em; }
-    .boot-log { font-size: 11.5px; }
-    .code-boxes { gap: 8px; }
-    .code-boxes span { width: 44px; height: 56px; font-size: 21px; }
-    .keypad { width: 200px; }
-
-    .route-info { bottom: 64px; font-size: 10px; }
-    .map-actions { bottom: 64px; }
-    .route-info.show ~ .map-actions { bottom: 110px; }
-
-    .gaia-orb { bottom: 12px; width: 48px; height: 48px; font-size: 17px; }
-    .gaia-panel { bottom: 72px; max-height: 66vh; }
+    .app {
+      padding:
+        calc(12px + env(safe-area-inset-top))
+        calc(14px + env(safe-area-inset-right))
+        calc(12px + env(safe-area-inset-bottom))
+        calc(14px + env(safe-area-inset-left));
+    }
+    .brand-name { font-size: 12px; }
+    .brand-sub  { font-size: 8px; }
+    .brand-logo { width: 26px; height: 26px; }
+    .hud-btn    { width: 36px; height: 36px; }
+    .time       { font-size: 11px; }
+    .entry-logo { width: 80px; height: 80px; margin-bottom: 20px; }
+    .entry-desc { font-size: 13px; margin-bottom: 28px; }
   }
 
-  @media (max-width: 480px) {
-    #deviceStatus .gl-ds-weather { display: none; }
+  /* Landscape short screens (phones rotated) — keep everything visible */
+  @media (orientation: landscape) and (max-height: 480px) {
+    .app {
+      padding:
+        calc(10px + env(safe-area-inset-top))
+        calc(16px + env(safe-area-inset-right))
+        calc(10px + env(safe-area-inset-bottom))
+        calc(16px + env(safe-area-inset-left));
+    }
+    .hint      { font-size: 9px; padding: 6px 12px; }
+    .brand-name { font-size: 11px; }
+    .brand-sub  { display: none; }
+    .brand-logo { width: 24px; height: 24px; }
+    .hud-btn    { width: 34px; height: 34px; }
+    .hud-btn svg { width: 15px; height: 15px; }
+    .time       { font-size: 10px; }
+
+    .entry-logo  { width: 56px; height: 56px; margin-bottom: 12px; }
+    .entry-title { font-size: clamp(28px, 5vw, 40px); margin-bottom: 0; }
+    .entry-sub   { font-size: 10px; margin-bottom: 12px; }
+    .entry-desc  { display: none; }
+    .enter-btn   { padding: 12px 24px; min-height: 44px; font-size: 11px; }
+    .entry-note  { margin-top: 12px; font-size: 10px; }
+
+    .rotate-card   { display: flex; flex-direction: column; align-items: center; max-width: 480px; }
+    .rotate-icon   { margin-bottom: 16px; }
+    .rotate-icon svg { width: 56px; height: 56px; }
+    .rotate-title  { font-size: 12px; margin-bottom: 8px; }
+    .rotate-text   { font-size: 12px; margin-bottom: 16px; }
+    .rotate-skip   { padding: 8px 16px; font-size: 10px; }
   }
 
-  /* ============================================================
-     Ghost Link — Simulated Device Status
-     Scoped to .gl-device-status so it can't leak into your UI.
-     ============================================================ */
-
-  .gl-ds-host { display: inline-block; }
-
-  .gl-device-status {
-    --gl-bg:      rgba(8, 14, 18, .78);
-    --gl-border:  rgba(57, 255, 158, .18);
-    --gl-fg:      #d7f5e3;
-    --gl-dim:     #6f8f7d;
-    --gl-accent:  #39ff9e;
-    --gl-warn:    #ffcc00;
-    --gl-danger:  #ff4d6d;
-
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px;
-    width: fit-content;
-    padding: 4px;
-    border: 1px solid var(--gl-border);
-    border-radius: 10px;
-    background: var(--gl-bg);
-    color: var(--gl-fg);
-    font: 12px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    letter-spacing: .02em;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .gl-ds-item {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 6px 9px;
-    border-radius: 7px;
-    background: rgba(255, 255, 255, .02);
-    min-height: 32px;
-    transition: background-color .2s ease;
-  }
-
-  .gl-ds-item + .gl-ds-item::before {
-    content: '';
-    position: absolute;
-    left: -2px;
-    top: 25%;
-    bottom: 25%;
-    width: 1px;
-    background: var(--gl-border);
-  }
-
-  .gl-ds-battery {
-    cursor: pointer;
-    border: 0;
-    font: inherit;
-    color: var(--gl-fg);
-    background: rgba(255, 255, 255, .02);
-  }
-
-  .gl-ds-battery:hover { background: rgba(57, 255, 158, .08); }
-  .gl-ds-battery:focus-visible { outline: 1px solid var(--gl-accent); outline-offset: 2px; }
-
-  .gl-batt { position: relative; display: inline-flex; align-items: center; gap: 2px; }
-
-  .gl-batt-body {
-    position: relative;
-    width: 24px;
-    height: 13px;
-    box-sizing: border-box;
-    padding: 1.5px;
-    border: 1.5px solid currentColor;
-    border-radius: 3px;
-    overflow: hidden;
-  }
-
-  .gl-batt-fill {
-    display: block;
-    height: 100%;
-    width: 0%;
-    border-radius: 1px;
-    background: currentColor;
-    transition: width .8s cubic-bezier(.3, .8, .4, 1), background-color .4s ease;
-  }
-
-  .gl-batt-cap {
-    width: 2px;
-    height: 6px;
-    border-radius: 0 2px 2px 0;
-    background: currentColor;
-    opacity: .9;
-  }
-
-  .gl-batt-bolt {
-    display: none;
-    width: 9px;
-    height: 13px;
-    margin-left: 1px;
-    color: var(--gl-accent);
-  }
-
-  .gl-ds-battery.is-charging { color: var(--gl-accent); }
-  .gl-ds-battery.is-charging .gl-batt-bolt { display: inline-block; }
-
-  .gl-ds-battery.is-charging .gl-batt-fill {
-    background: linear-gradient(90deg, var(--gl-accent), #b6ffd6, var(--gl-accent));
-    background-size: 200% 100%;
-    animation: gl-batt-flow 2.2s linear infinite;
-  }
-
-  .gl-ds-battery.is-low { color: var(--gl-danger); }
-  .gl-ds-battery.is-low .gl-batt { animation: gl-batt-pulse 1.6s ease-in-out infinite; }
-
-  .gl-batt-pct { font-variant-numeric: tabular-nums; min-width: 3ch; }
-
-  @keyframes gl-batt-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
-  @keyframes gl-batt-flow  { to { background-position: -200% 0; } }
-
-  .gl-ds-signal { color: var(--gl-fg); }
-
-  .gl-sig {
-    display: inline-flex;
-    align-items: flex-end;
-    gap: 2px;
-    height: 14px;
-    position: relative;
-  }
-
-  .gl-sig-bar {
-    display: block;
-    width: 3px;
-    border-radius: 1px;
-    background: currentColor;
-    opacity: .16;
-    transform-origin: bottom;
-    transition: opacity .5s ease, transform .5s ease, background-color .5s ease;
-  }
-  .gl-sig-bar:nth-child(1) { height: 35%; }
-  .gl-sig-bar:nth-child(2) { height: 55%; }
-  .gl-sig-bar:nth-child(3) { height: 78%; }
-  .gl-sig-bar:nth-child(4) { height: 100%; }
-
-  .gl-sig-bar.is-on { opacity: .95; }
-
-  .gl-ds-signal.is-down { color: var(--gl-danger); }
-
-  .gl-sig::after {
-    content: '';
-    position: absolute;
-    left: -3px;
-    right: -3px;
-    top: 50%;
-    height: 1.5px;
-    background: var(--gl-danger);
-    transform: rotate(-35deg) scaleX(0);
-    transform-origin: center;
-    transition: transform .25s ease;
-  }
-
-  .gl-ds-signal.is-down .gl-sig::after { transform: rotate(-35deg) scaleX(1); }
-
-  .gl-ds-clock { flex-direction: column; align-items: flex-start; gap: 1px; }
-  .gl-ds-time  { font-size: 13px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
-  .gl-ds-date  { font-size: 9.5px; letter-spacing: .14em; color: var(--gl-dim); text-transform: uppercase; }
-
-  .gl-ds-weather { max-width: 210px; }
-  .gl-wx-icon    { font-size: 15px; line-height: 1; filter: saturate(1.2); }
-  .gl-wx-main    { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-  .gl-wx-temp    { font-size: 13px; font-variant-numeric: tabular-nums; }
-  .gl-wx-meta {
-    font-size: 9.5px;
-    letter-spacing: .06em;
-    color: var(--gl-dim);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 140px;
-  }
-
-  .gl-ds-sim {
-    font-style: normal;
-    font-size: 8px;
-    letter-spacing: .14em;
-    color: var(--gl-dim);
-    border: 1px solid currentColor;
-    border-radius: 3px;
-    padding: 1px 4px;
-    white-space: nowrap;
-    opacity: .9;
-  }
-  .gl-ds-sim.is-sim { color: var(--gl-warn); }
+  /* ═══ REDUCED MOTION ═══ */
 
   @media (prefers-reduced-motion: reduce) {
-    .gl-device-status *,
-    .gl-device-status *::before,
-    .gl-device-status *::after {
-      animation-duration: .001ms !important;
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
-      transition-duration: .001ms !important;
+      transition-duration: 0.01ms !important;
     }
+    .ring-spin,
+    .ring-spin-rev,
+    .rotate-icon svg,
+    .entry-bg { animation: none !important; }
   }
 
-  @media (max-width: 620px) {
-    .gl-ds-date { display: none; }
-    .gl-wx-meta { display: none; }
-    .gl-device-status { gap: 1px; }
-    .gl-ds-item { padding: 5px 7px; gap: 5px; }
-  }
+  /* ═══ FOCUS ═══ */
 
-  /* ============================================================
-     LANDSCAPE PHONE LAYOUT
-     Applied when the viewport is wide but short (i.e. a phone
-     that has been rotated). Overrides the stacked mobile layout
-     so the HUD keeps its side-by-side command-deck structure.
-     ============================================================ */
-
-  @media (orientation: landscape) and (max-height: 560px) {
-    html, body { overflow: hidden; }
-
-    .app {
-      height: 100vh;
-      min-height: 0;
-      padding: 8px;
-      gap: 8px;
-    }
-
-    main { grid-template-columns: minmax(0, 1fr) 232px; gap: 8px; }
-    .map-panel { min-height: 0; }
-    .side { grid-template-rows: auto auto; gap: 8px; }
-
-    .topbar { padding: 7px 12px; }
-    .brand { gap: 10px; }
-    .brand h1 { font-size: 11px; letter-spacing: .22em; }
-    .brand p { display: none; }
-    .logo { width: 18px; height: 18px; }
-    .logo::after { inset: 5px; }
-    .status-row { gap: 6px 14px; font-size: 9.5px; }
-
-    .panel-head { padding: 6px 10px; }
-    .title { font-size: 9px; letter-spacing: .18em; }
-    .meta { font-size: 9px; }
-
-    .compass { padding: 6px 8px 8px; }
-    .compass svg { max-width: 118px; }
-
-    .stat { padding: 6px 9px 8px; }
-    .stat-label { font-size: 8px; letter-spacing: .16em; margin-bottom: 2px; }
-    .stat-value { font-size: 15px; }
-    .stat-value em { font-size: 8.5px; }
-    .bar { margin-top: 6px; }
-
-    .map-readout { font-size: 9.5px; bottom: 8px; left: 10px; line-height: 1.5; }
-    .map-readout .dim { display: none; }
-
-    .search-container { top: 10px; left: 10px; right: 48px; }
-    .search-box { height: 34px; }
-    .search-box input { font-size: 12px; }
-    .search-results { top: 48px; left: 10px; right: 48px; max-height: 150px; }
-
-    .map-actions { bottom: 44px; right: 10px; gap: 6px; }
-    .map-btn { width: 34px; height: 34px; font-size: 16px; }
-    .route-info { bottom: 44px; font-size: 10px; padding: 6px 10px; }
-    .route-info.show ~ .map-actions { bottom: 82px; }
-
-    /* boot terminal — allow scrolling in short viewports */
-    .boot { padding: 10px; place-items: start center; overflow-y: auto; }
-    .boot-frame { padding: 14px 20px 18px; }
-    .boot-top { padding-bottom: 10px; margin-bottom: 12px; }
-    .boot-logo { width: 22px; height: 22px; }
-    .boot-logo::after { inset: 6px; }
-    .boot-brand { font-size: 11px; letter-spacing: .22em; }
-    .boot-sub { font-size: 8.5px; letter-spacing: .18em; }
-    .boot-log { min-height: 84px; font-size: 11px; line-height: 1.7; }
-    .boot-progress { margin-top: 12px; }
-    .boot-status { margin-top: 8px; font-size: 9px; }
-
-    .auth { margin-top: 12px; padding-top: 12px; }
-    .auth-title { font-size: 11px; }
-    .auth-sub { font-size: 9px; }
-    .code-wrap { margin-top: 12px; }
-    .code-boxes { gap: 8px; }
-    .code-boxes span { width: 40px; height: 50px; font-size: 18px; }
-    .auth-msg { margin-top: 10px; font-size: 9.5px; }
-    .keypad { width: 196px; gap: 6px; margin-top: 12px; }
-    .keypad button { padding: 7px 0; font-size: 12px; }
-
-    #deviceStatus .gl-ds-weather { display: none; }
-
-    .gaia-panel { bottom: 64px; max-height: 74vh; }
-    .gaia-orb { bottom: 10px; width: 46px; height: 46px; font-size: 16px; }
+  .enter-btn:focus-visible,
+  .hud-btn:focus-visible,
+  .rotate-skip:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
   }
 </style>
 </head>
 <body>
 
-<!-- ══════════ LANDSCAPE GATE ══════════ -->
-<div class="rotate-gate" id="rotateGate" role="dialog" aria-label="Rotate device">
+<!-- ══════════ PARTICLE CANVAS (always present, revealed after entry) ══════════ -->
+<canvas id="field" class="field" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- ══════════ ENTRY SCREEN ══════════ -->
+<div id="entry" class="entry" role="dialog" aria-label="Welcome to AETHER">
+  <div class="entry-bg" aria-hidden="true"></div>
+  <div class="entry-content">
+    <div class="entry-logo" aria-hidden="true">
+      <svg viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="entryGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00d4ff"/>
+            <stop offset="100%" stop-color="#7c3aed"/>
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="url(#entryGrad)"
+                stroke-width="2" stroke-dasharray="120 200" class="ring-spin"/>
+        <circle cx="60" cy="60" r="40" fill="none"
+                stroke="rgba(0,212,255,0.2)" stroke-width="1"/>
+        <circle cx="60" cy="60" r="30" fill="none"
+                stroke="rgba(0,212,255,0.15)" stroke-width="1"
+                stroke-dasharray="4 8" class="ring-spin-rev"/>
+        <circle cx="60" cy="60" r="8" fill="url(#entryGrad)"/>
+      </svg>
+    </div>
+    <h1 class="entry-title">AETHER</h1>
+    <p class="entry-sub">IMMERSIVE HORIZON</p>
+    <p class="entry-desc">
+      A reactive particle field that responds to your touch.<br>
+      Rotate your device to landscape for the full experience.
+    </p>
+    <button id="enterBtn" class="enter-btn" type="button">
+      <span class="enter-btn-label">ENTER EXPERIENCE</span>
+      <svg class="enter-btn-icon" viewBox="0 0 24 24" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 12h14M13 6l6 6-6 6"/>
+      </svg>
+    </button>
+    <p class="entry-note" id="entryNote">Tap to enter fullscreen. You can exit anytime.</p>
+  </div>
+</div>
+
+<!-- ══════════ MAIN APP HUD ══════════ -->
+<div id="app" class="app" aria-hidden="true">
+  <header class="hud-top">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 40 40" aria-hidden="true">
+        <defs>
+          <linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#00d4ff"/>
+            <stop offset="100%" stop-color="#7c3aed"/>
+          </linearGradient>
+        </defs>
+        <circle cx="20" cy="20" r="16" fill="none" stroke="url(#brandGrad)" stroke-width="1.5"/>
+        <circle cx="20" cy="20" r="4" fill="#00d4ff"/>
+      </svg>
+      <div class="brand-text">
+        <div class="brand-name">AETHER</div>
+        <div class="brand-sub">IMMERSIVE HORIZON</div>
+      </div>
+    </div>
+    <div class="hud-top-right">
+      <div class="time" id="time">--:--:--</div>
+      <button class="hud-btn" id="fsToggle" type="button"
+              aria-label="Toggle fullscreen" title="Toggle fullscreen">
+        <svg class="icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M21 16v3a2 2 0 0 1-2 2h-3"/>
+        </svg>
+        <svg class="icon-exit" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <footer class="hud-bottom">
+    <div class="hint" id="hint">TAP TO EMIT · DRAG TO DISTURB</div>
+  </footer>
+</div>
+
+<!-- ══════════ ROTATE OVERLAY ══════════ -->
+<div id="rotate" class="rotate" role="dialog" aria-label="Rotate device" aria-hidden="true">
   <div class="rotate-card">
     <div class="rotate-icon" aria-hidden="true">
       <svg viewBox="0 0 64 64" fill="none" stroke="currentColor"
            stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="20" y="6" width="24" height="52" rx="5"/>
-        <line x1="28" y1="51" x2="36" y2="51"/>
+        <rect x="20" y="4" width="24" height="56" rx="5"/>
+        <line x1="28" y1="52" x2="36" y2="52"/>
       </svg>
     </div>
-    <div class="rotate-title">LANDSCAPE MODE REQUIRED</div>
-    <div class="rotate-sub">
-      ROTATE YOUR DEVICE — THIS TERMINAL<br>IS OPTIMISED FOR LANDSCAPE
-    </div>
-    <button class="rotate-btn" id="rotateEnter" type="button">ENTER LANDSCAPE MODE</button>
-    <button class="rotate-skip" id="rotateSkip" type="button">CONTINUE IN PORTRAIT</button>
+    <div class="rotate-title">ROTATE TO LANDSCAPE</div>
+    <p class="rotate-text">Turn your device sideways for the full immersive experience.</p>
+    <button class="rotate-skip" id="rotateSkip" type="button">Continue in portrait</button>
   </div>
 </div>
 
-<!-- ══════════ BOOT / CRT TERMINAL GATE ══════════ -->
-<div class="boot" id="bootScreen">
-  <div class="crt-scan"></div>
-  <div class="boot-frame">
-
-    <div class="boot-top">
-      <div class="boot-logo" aria-hidden="true"></div>
-      <div>
-        <div class="boot-brand" id="bootBrand">ORBITAL COMMAND</div>
-        <div class="boot-sub">SECURE TERMINAL · v4.2.1 · SECTOR 7G</div>
-      </div>
-    </div>
-
-    <div class="boot-log" id="bootLog" aria-live="polite"></div>
-
-    <div class="boot-progress"><i id="bootProgress"></i></div>
-
-    <div class="boot-status">
-      <span class="bs-left">
-        <span id="bootStatus">INITIALIZING…</span><span class="bt-cursor"></span>
-      </span>
-      <span class="skip" id="bootSkip">CLICK TO SKIP</span>
-    </div>
-
-    <div class="auth" id="authPanel">
-      <div class="auth-title">SECURITY CLEARANCE REQUIRED</div>
-      <div class="auth-sub">ENTER 4-DIGIT ACCESS CODE</div>
-
-      <div class="code-wrap">
-        <div class="code-boxes" id="codeBoxes">
-          <span></span><span></span><span></span><span></span>
-        </div>
-        <input
-          class="auth-input"
-          id="authInput"
-          type="tel"
-          inputmode="numeric"
-          maxlength="4"
-          autocomplete="off"
-          autocorrect="off"
-          spellcheck="false"
-          aria-label="4 digit access code">
-      </div>
-
-      <div class="auth-msg" id="authMsg">ENTER 4-DIGIT ACCESS CODE</div>
-
-      <div class="keypad" id="keypad">
-        <button type="button" data-key="1">1</button>
-        <button type="button" data-key="2">2</button>
-        <button type="button" data-key="3">3</button>
-        <button type="button" data-key="4">4</button>
-        <button type="button" data-key="5">5</button>
-        <button type="button" data-key="6">6</button>
-        <button type="button" data-key="7">7</button>
-        <button type="button" data-key="8">8</button>
-        <button type="button" data-key="9">9</button>
-        <button type="button" data-key="clr">CLR</button>
-        <button type="button" data-key="0">0</button>
-        <button type="button" data-key="ent">ENT</button>
-      </div>
-    </div>
-
-  </div>
-</div>
-
-<!-- ══════════ DASHBOARD ══════════ -->
-<div class="app" id="appRoot">
-
-  <header class="panel topbar">
-    <div class="brand">
-      <div class="logo" aria-hidden="true"></div>
-      <div>
-        <h1>ORBITAL COMMAND</h1>
-        <p>TACTICAL WORLD OVERVIEW · SECTOR 7G</p>
-      </div>
-    </div>
-    <div class="status-row">
-      <span class="status"><i class="dot"></i>UPLINK STABLE</span>
-      <span class="status">UTC <b id="clock">--:--:--</b></span>
-      <div id="deviceStatus"></div>
-    </div>
-  </header>
-
-  <main>
-
-    <section class="panel map-panel">
-      <div class="panel-head">
-        <span class="title">World Map</span>
-        <div class="layer-toggle" id="layerToggle">
-          <button type="button" class="lt-btn active" data-layer="vector">VECTOR</button>
-          <button type="button" class="lt-btn" data-layer="satellite">SATELLITE</button>
-        </div>
-      </div>
-
-      <div class="map-wrap" id="mapWrap">
-
-        <div id="map"></div>
-
-        <div class="radar-sweep"><div class="radar-arm"></div></div>
-
-        <div class="search-container">
-          <div class="search-box">
-            <input type="text" id="searchInput" placeholder="SEARCH PLACE / CITY / LANDMARK..." autocomplete="off" />
-            <button id="searchBtn" aria-label="Search">⌕</button>
-          </div>
-        </div>
-        <div class="search-results" id="searchResults"></div>
-
-        <!-- route info bar -->
-        <div class="route-info" id="routeInfo">
-          <span><span class="ri-dist" id="riDist">--</span> · <span class="ri-dur" id="riDur">--</span></span>
-          <button class="ri-clear" id="riClear">CLEAR</button>
-        </div>
-
-        <!-- floating map action buttons -->
-        <div class="map-actions">
-          <button
-            class="map-btn relocate-btn"
-            id="relocateBtn"
-            type="button"
-            aria-label="Auto-relocate to my position"
-            title="Auto-relocate to my position (R)">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
-                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-              <circle cx="12" cy="12" r="5.5"/>
-              <line x1="12" y1="2.5" x2="12" y2="6.5"/>
-              <line x1="12" y1="17.5" x2="12" y2="21.5"/>
-              <line x1="2.5" y1="12" x2="6.5" y2="12"/>
-              <line x1="17.5" y1="12" x2="21.5" y2="12"/>
-              <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
-            </svg>
-          </button>
-          <button
-            class="map-btn locate-btn"
-            id="locateBtn"
-            type="button"
-            aria-label="Toggle live tracking"
-            title="Live tracking (continuous)">◎</button>
-        </div>
-
-        <div class="map-readout">
-          <div id="coordLine">LAT 00.000° · LON 00.000°</div>
-          <div class="dim" id="sourceLine">VECTOR DATA · TOPOJSON · SCROLL TO ZOOM</div>
-        </div>
-
-      </div>
-    </section>
-
-    <aside class="side">
-
-      <div class="panel compass-card">
-        <div class="panel-head">
-          <span class="title">Digital Compass</span>
-          <span class="meta" id="headingVal">000°</span>
-        </div>
-        <div class="compass">
-          <svg viewBox="0 0 200 200" aria-label="Compass">
-            <circle class="c-ring"  cx="100" cy="100" r="90"/>
-            <circle class="c-ring2" cx="100" cy="100" r="70"/>
-            <g id="ticks"></g>
-            <g id="needle">
-              <polygon class="n-needle" points="100,46 107,100 93,100"/>
-              <polygon class="s-needle" points="100,154 107,100 93,100"/>
-            </g>
-            <circle class="hub" cx="100" cy="100" r="4.5"/>
-          </svg>
-        </div>
-      </div>
-
-      <div class="panel stats-card">
-        <div class="panel-head">
-          <span class="title">Environment</span>
-          <span class="meta" id="envMeta">LIVE</span>
-        </div>
-        <div class="stats">
-          <div class="stat">
-            <span class="stat-label">TEMP</span>
-            <div class="stat-value"><span id="temp">21.4</span><em>°C</em></div>
-            <div class="bar"><i id="tempBar"></i></div>
-          </div>
-          <div class="stat">
-            <span class="stat-label">WIND</span>
-            <div class="stat-value">
-              <span id="wind">12.6</span><em>m/s</em>
-              <span class="wind-arrow" id="windArrow">➤</span>
-            </div>
-            <div class="bar"><i id="windBar"></i></div>
-          </div>
-          <div class="stat">
-            <span class="stat-label">HUMIDITY</span>
-            <div class="stat-value"><span id="hum">48</span><em>%</em></div>
-            <div class="bar"><i id="humBar"></i></div>
-          </div>
-          <div class="stat">
-            <span class="stat-label">PRESSURE</span>
-            <div class="stat-value"><span id="pres">1013</span><em>hPa</em></div>
-            <div class="bar amber"><i id="presBar"></i></div>
-          </div>
-        </div>
-      </div>
-
-    </aside>
-  </main>
-</div>
-
-<!-- ══════════ GAIA — AI ASSISTANT ══════════ -->
-<button class="gaia-orb" id="gaiaOrb" type="button" aria-label="Open GAIA assistant" title="GAIA · say or type &quot;Hey Gaia&quot;">◈</button>
-
-<div class="gaia-panel" id="gaiaPanel" role="dialog" aria-label="GAIA assistant">
-  <div class="gaia-head">
-    <div class="gaia-id">
-      <span class="gaia-dot"></span>
-      <div>
-        <div class="gaia-title">GAIA</div>
-        <div class="gaia-sub" id="gaiaState">STANDBY</div>
-      </div>
-    </div>
-    <div class="gaia-head-actions">
-      <button class="gaia-mini" id="gaiaMic" type="button" title="Toggle voice (say &quot;Hey Gaia&quot;)">🎙</button>
-      <button class="gaia-mini" id="gaiaClose" type="button" title="Close">✕</button>
-    </div>
-  </div>
-
-  <div class="gaia-log" id="gaiaLog" aria-live="polite"></div>
-
-  <div class="gaia-chips" id="gaiaChips">
-    <button type="button" data-q="locate Paris">LOCATE</button>
-    <button type="button" data-q="analyse the wind">WIND</button>
-    <button type="button" data-q="analyse the temperature">TEMP</button>
-    <button type="button" data-q="status report">STATUS</button>
-    <button type="button" data-q="switch to satellite">SATELLITE</button>
-  </div>
-
-  <form class="gaia-input-row" id="gaiaForm">
-    <input id="gaiaInput" type="text" placeholder="ASK GAIA OR SAY 'HEY GAIA'..." autocomplete="off" spellcheck="false">
-    <button type="submit" aria-label="Send">➤</button>
-  </form>
-</div>
-
-<!-- optional config override, read at module load -->
 <script>
-  window.GHOSTLINK_DEVICE_CONFIG = {
-    battery: { startPct: 87 },
-    signal:  { changeMs: 5 * 60 * 1000 },
-    weather: { latitude: 51.5072, longitude: -0.1276 }
-  };
-</script>
+/* ═══════════════════════════════════════════════════════════════════
+   AETHER — main script
+   ───────────────────────────────────────────────────────────────────
+   Sections:
+     1. Element references & state
+     2. Fullscreen API helpers (with capability detection)
+     3. Screen Orientation API helpers (best-effort lock)
+     4. Orientation detection → rotate overlay
+     5. Entry flow (user-gesture → fullscreen → experience)
+     6. Particle field (canvas 2D, pointer-reactive)
+     7. Clock + lifecycle
+   ═══════════════════════════════════════════════════════════════════ */
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-
-<!-- ═══════════════════════════════════════════════════════════════
-     Ghost Link — simulated device status (inline, no external deps)
-     ═══════════════════════════════════════════════════════════════ -->
-<script>
-(function (global) {
-  'use strict';
-
-  var DEFAULTS = {
-    battery: { startPct: 87, lowThreshold: 20, drainPerMin: 0.35, chargePerMin: 4 },
-    signal:  { startLevel: 4, changeMs: 5 * 60 * 1000, dropoutMs: 9000, dropoutChance: 0.15 },
-    weather: { latitude: 51.5072, longitude: -0.1276, refreshMs: 15 * 60 * 1000 }
-  };
-
-  var WMO = {
-    0: ['Clear sky', '☀️'],        1: ['Mainly clear', '🌤️'],  2: ['Partly cloudy', '⛅'],
-    3: ['Overcast', '☁️'],         45: ['Fog', '🌫️'],          48: ['Rime fog', '🌫️'],
-    51: ['Light drizzle', '🌦️'],   53: ['Drizzle', '🌦️'],      55: ['Dense drizzle', '🌧️'],
-    61: ['Light rain', '🌦️'],      63: ['Rain', '🌧️'],         65: ['Heavy rain', '🌧️'],
-    71: ['Light snow', '🌨️'],      73: ['Snow', '🌨️'],         75: ['Heavy snow', '❄️'],
-    80: ['Rain showers', '🌦️'],    81: ['Showers', '🌧️'],      82: ['Violent showers', '⛈️'],
-    95: ['Thunderstorm', '⛈️'],    96: ['Storm + hail', '⛈️'], 99: ['Severe storm', '⛈️']
-  };
-
-  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
-  function pad2(n)          { return (n < 10 ? '0' : '') + n; }
-  function randInt(a, b)    { return Math.floor(a + Math.random() * (b - a + 1)); }
-
-  function merge(base, over) {
-    var out = {}, k;
-    for (k in base) if (Object.prototype.hasOwnProperty.call(base, k)) out[k] = base[k];
-    if (over) for (k in over) if (Object.prototype.hasOwnProperty.call(over, k)) {
-      out[k] = (base[k] && typeof base[k] === 'object' &&
-                over[k] && typeof over[k] === 'object')
-        ? merge(base[k], over[k]) : over[k];
-    }
-    return out;
-  }
-
-  function el(tag, cls, text) {
-    var n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
-    return n;
-  }
-
-  function DeviceStatus(host, overrides) {
-    this.cfg = merge(merge(DEFAULTS, global.GHOSTLINK_DEVICE_CONFIG || {}), overrides || {});
-    this.host = host;
-
-    this.state = {
-      battery: { pct: clamp(this.cfg.battery.startPct, 0, 100), charging: false },
-      signal:  { level: clamp(this.cfg.signal.startLevel, 0, 4), disconnectedUntil: 0 },
-      weather: { data: null, simulated: false, fetchedAt: 0 }
-    };
-
-    this._last = {};
-    this._timers = [];
-    this._lastTick = Date.now();
-
-    this.build();
-    this.start();
-    this.fetchWeather();
-    this.renderAll();
-  }
-
-  DeviceStatus.prototype.build = function () {
-    var self = this;
-    var root = el('div', 'gl-device-status');
-
-    var batt = el('button', 'gl-ds-item gl-ds-battery');
-    batt.type = 'button';
-
-    var battWrap = el('span', 'gl-batt');
-    var battBody = el('span', 'gl-batt-body');
-    this.$battFill = el('span', 'gl-batt-fill');
-    battBody.appendChild(this.$battFill);
-    battWrap.appendChild(battBody);
-    battWrap.appendChild(el('span', 'gl-batt-cap'));
-
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('class', 'gl-batt-bolt');
-    svg.setAttribute('viewBox', '0 0 8 13');
-    svg.setAttribute('aria-hidden', 'true');
-    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', 'M4.6 0 1 7.2h2.1L2.6 13 6.9 5.4H4.4z');
-    path.setAttribute('fill', 'currentColor');
-    svg.appendChild(path);
-
-    this.$battPct = el('span', 'gl-batt-pct', '--%');
-    batt.appendChild(battWrap);
-    batt.appendChild(svg);
-    batt.appendChild(this.$battPct);
-    batt.addEventListener('click', function () { self.toggleCharging(); });
-    this.$battery = batt;
-
-    var sig = el('span', 'gl-ds-item gl-ds-signal');
-    var sigWrap = el('span', 'gl-sig');
-    this.$sigBars = [];
-    for (var i = 0; i < 4; i++) {
-      var bar = el('span', 'gl-sig-bar');
-      this.$sigBars.push(bar);
-      sigWrap.appendChild(bar);
-    }
-    sig.appendChild(sigWrap);
-    this.$signal = sig;
-
-    var clock = el('span', 'gl-ds-item gl-ds-clock');
-    this.$time = el('span', 'gl-ds-time', '--:--:--');
-    this.$date = el('span', 'gl-ds-date', '---');
-    clock.appendChild(this.$time);
-    clock.appendChild(this.$date);
-
-    var wx = el('span', 'gl-ds-item gl-ds-weather');
-    this.$wxIcon = el('span', 'gl-wx-icon', '•');
-    var wxMain = el('span', 'gl-wx-main');
-    this.$wxTemp = el('span', 'gl-wx-temp', '--°C');
-    this.$wxMeta = el('span', 'gl-wx-meta', '—');
-    wxMain.appendChild(this.$wxTemp);
-    wxMain.appendChild(this.$wxMeta);
-    this.$wxTag = el('em', 'gl-ds-sim', 'SYNCING');
-    wx.appendChild(this.$wxIcon);
-    wx.appendChild(wxMain);
-    wx.appendChild(this.$wxTag);
-    this.$weather = wx;
-
-    root.appendChild(batt);
-    root.appendChild(sig);
-    root.appendChild(clock);
-    root.appendChild(wx);
-
-    this.host.appendChild(root);
-    this.root = root;
-  };
-
-  DeviceStatus.prototype.start = function () {
-    var self = this;
-
-    this._timers.push(setInterval(function () {
-      var now = Date.now();
-      var minutes = (now - self._lastTick) / 60000;
-      self._lastTick = now;
-
-      var b = self.state.battery;
-      var rate = b.charging ? self.cfg.battery.chargePerMin : -self.cfg.battery.drainPerMin;
-      b.pct = clamp(b.pct + rate * minutes, 0, 100);
-      if (b.pct >= 100) b.charging = false;
-
-      self.renderBattery();
-      self.renderSignal();
-      self.renderClock(now);
-    }, 1000));
-
-    this._timers.push(setInterval(function () {
-      self.forceSignalChange();
-    }, this.cfg.signal.changeMs));
-
-    this._timers.push(setInterval(function () {
-      self.fetchWeather();
-    }, this.cfg.weather.refreshMs));
-  };
-
-  DeviceStatus.prototype.fetchWeather = function () {
-    var self = this;
-    var c = this.cfg.weather;
-    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.latitude +
-              '&longitude=' + c.longitude +
-              '&current=temperature_2m,weather_code,wind_speed_10m';
-
-    fetch(url, { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('weather ' + r.status); return r.json(); })
-      .then(function (d) {
-        var cur = d && (d.current || d.current_weather);
-        if (!cur) throw new Error('no current block');
-        self.state.weather.data = {
-          temp: cur.temperature_2m,
-          wind: cur.wind_speed_10m,
-          code: cur.weather_code
-        };
-        self.state.weather.simulated = false;
-        self.state.weather.fetchedAt = Date.now();
-        self.renderWeather();
-      })
-      .catch(function () {
-        self.state.weather.data = {
-          temp: 14 + Math.random() * 12,
-          wind: 4 + Math.random() * 18,
-          code: [0, 1, 2, 3, 61][randInt(0, 4)]
-        };
-        self.state.weather.simulated = true;
-        self.state.weather.fetchedAt = Date.now();
-        self.renderWeather();
-      });
-  };
-
-  DeviceStatus.prototype.renderAll = function (now) {
-    now = now || Date.now();
-    this.renderClock(now);
-    this.renderBattery();
-    this.renderSignal();
-    this.renderWeather();
-  };
-
-  DeviceStatus.prototype.renderClock = function (now) {
-    var d = new Date(now);
-    var timeStr = pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
-    if (this._last.time !== timeStr) {
-      this._last.time = timeStr;
-      this.$time.textContent = timeStr;
-    }
-
-    var dateStr;
-    try {
-      dateStr = d.toLocaleDateString(undefined, {
-        weekday: 'short', day: '2-digit', month: 'short'
-      }).toUpperCase();
-    } catch (e) {
-      dateStr = d.toDateString().toUpperCase();
-    }
-    if (this._last.date !== dateStr) {
-      this._last.date = dateStr;
-      this.$date.textContent = dateStr;
-    }
-  };
-
-  DeviceStatus.prototype.renderBattery = function () {
-    var b = this.state.battery;
-    var pct = clamp(b.pct, 0, 100);
-    var rounded = Math.round(pct);
-
-    var fillStr = pct.toFixed(1) + '%';
-    if (this._last.battFill !== fillStr) {
-      this._last.battFill = fillStr;
-      this.$battFill.style.width = fillStr;
-    }
-
-    var label = rounded + '%';
-    if (this._last.battLabel !== label) {
-      this._last.battLabel = label;
-      this.$battPct.textContent = label;
-    }
-
-    var low = !b.charging && pct <= this.cfg.battery.lowThreshold;
-    this.$battery.classList.toggle('is-low', low);
-    this.$battery.classList.toggle('is-charging', !!b.charging);
-
-    this.$battery.setAttribute('aria-label',
-      'Simulated battery ' + rounded + ' percent, ' +
-      (b.charging ? 'charging' : 'discharging') + '. Activate to toggle simulated charging.');
-    this.$battery.title = 'Simulated battery · ' +
-      (b.charging ? 'charging' : 'discharging') + ' · click to toggle charging';
-  };
-
-  DeviceStatus.prototype.renderSignal = function () {
-    var s = this.state.signal;
-    var down = s.disconnectedUntil > Date.now();
-    var level = down ? 0 : s.level;
-
-    for (var i = 0; i < this.$sigBars.length; i++) {
-      this.$sigBars[i].classList.toggle('is-on', i < level);
-    }
-    this.$signal.classList.toggle('is-down', down);
-
-    var desc = down ? 'temporarily disconnected (simulated)'
-                    : 'level ' + level + ' of 4 (simulated)';
-    this.$signal.setAttribute('aria-label', 'Simulated cellular signal, ' + desc);
-    this.$signal.title = 'Simulated signal · ' +
-      (down ? 'temporary disconnection' : level + '/4');
-  };
-
-  DeviceStatus.prototype.renderWeather = function () {
-    var w = this.state.weather;
-    var tag = this.$wxTag;
-
-    if (!w.data) {
-      this.$wxIcon.textContent = '•';
-      this.$wxTemp.textContent = '--°C';
-      this.$wxMeta.textContent = '— km/h';
-      tag.textContent = 'SYNCING';
-      tag.classList.add('is-sim');
-      tag.title = 'Weather unavailable';
-      return;
-    }
-
-    var meta = WMO[w.data.code] || ['—', '•'];
-    this.$wxIcon.textContent = meta[1];
-    this.$wxTemp.textContent = Math.round(w.data.temp) + '°C';
-    this.$wxMeta.textContent = Math.round(w.data.wind) + ' km/h · ' + meta[0];
-
-    tag.textContent = w.simulated ? 'SIMULATED' : 'LIVE';
-    tag.classList.toggle('is-sim', !!w.simulated);
-    tag.title = w.simulated
-      ? 'Simulated weather — not a real observation'
-      : 'Live weather from Open-Meteo';
-  };
-
-  DeviceStatus.prototype.toggleCharging = function () {
-    var b = this.state.battery;
-    b.charging = !b.charging;
-    if (b.charging && b.pct >= 100) b.charging = false;
-    this.renderBattery();
-    return b.charging;
-  };
-
-  DeviceStatus.prototype.forceSignalChange = function () {
-    var s = this.state.signal;
-    if (Math.random() < this.cfg.signal.dropoutChance) {
-      s.disconnectedUntil = Date.now() + this.cfg.signal.dropoutMs;
-    } else {
-      s.level = randInt(1, 4);
-      s.disconnectedUntil = 0;
-    }
-    this.renderSignal();
-    return s.level;
-  };
-
-  DeviceStatus.prototype.reset = function () {
-    this.state.battery.pct = clamp(this.cfg.battery.startPct, 0, 100);
-    this.state.battery.charging = false;
-    this.state.signal.level = clamp(this.cfg.signal.startLevel, 0, 4);
-    this.state.signal.disconnectedUntil = 0;
-    this._lastTick = Date.now();
-    this.renderBattery();
-    this.renderSignal();
-  };
-
-  DeviceStatus.prototype.getState = function () {
-    var s = this.state;
-    return {
-      battery: { pct: s.battery.pct, charging: s.battery.charging },
-      signal:  { level: s.signal.level, disconnectedUntil: s.signal.disconnectedUntil },
-      weather: {
-        data: s.weather.data ? {
-          temp: s.weather.data.temp,
-          wind: s.weather.data.wind,
-          code: s.weather.data.code
-        } : null,
-        simulated: s.weather.simulated,
-        fetchedAt: s.weather.fetchedAt
-      }
-    };
-  };
-
-  DeviceStatus.prototype.destroy = function () {
-    this._timers.forEach(clearInterval);
-    this._timers.length = 0;
-    if (this.root && this.root.parentNode) this.root.parentNode.removeChild(this.root);
-  };
-
-  var instances = [];
-
-  global.GhostLinkDeviceStatus = {
-    mount: function (container, overrides) {
-      var host = (typeof container === 'string')
-        ? document.querySelector(container)
-        : container;
-
-      if (!host) throw new Error('GhostLinkDeviceStatus: container not found');
-      if (host.__glDeviceStatus) return host.__glDeviceStatus;
-
-      var inst = new DeviceStatus(host, overrides);
-      host.__glDeviceStatus = inst;
-      instances.push(inst);
-      return inst;
-    },
-    destroyAll: function () {
-      instances.forEach(function (i) { i.destroy(); });
-      instances.length = 0;
-    },
-    DEFAULTS: DEFAULTS
-  };
-
-})(window);
-</script>
-
-<!-- ══════════ MOUNT DEVICE STATUS ══════════ -->
-<script>
-  var ds = GhostLinkDeviceStatus.mount('#deviceStatus');
-</script>
-
-<!-- ══════════ LANDSCAPE GATE ══════════ -->
-<script>
 (function () {
   'use strict';
 
-  var gate     = document.getElementById('rotateGate');
-  var enterBtn = document.getElementById('rotateEnter');
-  var skipBtn  = document.getElementById('rotateSkip');
-  if (!gate) return;
+  /* ── 1. Element references & state ─────────────────────────────── */
 
-  var portraitQuery = window.matchMedia('(orientation: portrait) and (max-width: 980px)');
-  var skipped = false;
+  const entry      = document.getElementById('entry');
+  const entryBtn   = document.getElementById('enterBtn');
+  const entryNote  = document.getElementById('entryNote');
+  const app        = document.getElementById('app');
+  const fsToggle   = document.getElementById('fsToggle');
+  const rotate     = document.getElementById('rotate');
+  const rotateSkip = document.getElementById('rotateSkip');
+  const timeEl     = document.getElementById('time');
+  const hintEl     = document.getElementById('hint');
+  const canvas     = document.getElementById('field');
+  const ctx        = canvas.getContext('2d', { alpha: true });
+
+  let entered       = false;   // has the user passed the entry screen?
+  let rotateSkipped = false;   // user chose "continue in portrait"
+
+  const prefersReducedMotion =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ── 2. Fullscreen API helpers ─────────────────────────────────
+     Every browser exposes fullscreen under a slightly different name.
+     We wrap the variants and always verify the real state via
+     `document.fullscreenElement` — we never *claim* fullscreen is on
+     if the browser actually rejected the request.                     */
+
+  const fsAPI = {
+    supported() {
+      const el = document.documentElement;
+      return !!(el.requestFullscreen || el.webkitRequestFullscreen ||
+                el.mozRequestFullScreen || el.msRequestFullscreen);
+    },
+    async request(el) {
+      try {
+        if (el.requestFullscreen)      return await el.requestFullscreen({ navigationUI: 'hide' });
+        if (el.webkitRequestFullscreen) return el.webkitRequestFullscreen();
+        if (el.mozRequestFullScreen)   return el.mozRequestFullScreen();
+        if (el.msRequestFullscreen)    return el.msRequestFullscreen();
+      } catch (err) {
+        // Rejected (e.g. not a user gesture, or unsupported on iOS Safari)
+        return false;
+      }
+      return false;
+    },
+    async exit() {
+      try {
+        if (document.exitFullscreen)      return await document.exitFullscreen();
+        if (document.webkitExitFullscreen) return document.webkitExitFullscreen();
+        if (document.mozCancelFullScreen) return document.mozCancelFullScreen();
+        if (document.msExitFullscreen)    return document.msExitFullscreen();
+      } catch (err) { /* ignore */ }
+    },
+    // Authoritative check — reads the browser's actual state.
+    active() {
+      return !!(document.fullscreenElement ||
+                document.webkitFullscreenElement ||
+                document.mozFullScreenElement ||
+                document.msFullscreenElement);
+    },
+  };
+
+  /* ── 3. Screen Orientation API ─────────────────────────────────
+     `screen.orientation.lock('landscape')` is only honoured on
+     Android Chrome (and a few others) and only *after* the document
+     has entered fullscreen via a user gesture. On every other
+     browser the call rejects — that is expected and not an error.   */
+
+  async function tryLockLandscape() {
+    if (!screen.orientation || !screen.orientation.lock) return false;
+    try {
+      await screen.orientation.lock('landscape');
+      return true;
+    } catch (err) {
+      // Browsers such as iOS Safari and desktop Firefox will reject this.
+      // The rotate-overlay is our fallback UX.
+      return false;
+    }
+  }
+
+  function tryUnlockOrientation() {
+    if (screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (err) { /* ignore */ }
+    }
+  }
+
+  /* ── 4. Orientation detection ──────────────────────────────────
+     We use matchMedia('(orientation: portrait)') which reacts to
+     actual viewport changes — far more reliable than the `resize`
+     event alone, and handles both real device rotation and
+     window resizing.                                                 */
+
+  const portraitMQ = window.matchMedia('(orientation: portrait)');
+  const coarseMQ   = window.matchMedia('(pointer: coarse)');
 
   function isTouchDevice() {
-    return (navigator.maxTouchPoints || 0) > 0 ||
-           window.matchMedia('(pointer: coarse)').matches;
+    return coarseMQ.matches || (navigator.maxTouchPoints || 0) > 0;
   }
 
-  function needsRotation() {
-    return isTouchDevice() && portraitQuery.matches;
+  function updateOrientationUI() {
+    // Show the "please rotate" overlay only when it is actually useful:
+    //   • the user is inside the experience
+    //   • the device is touch-based (desktop users don't rotate phones)
+    //   • the viewport is portrait
+    //   • the user hasn't explicitly skipped
+    const shouldShow =
+      entered && isTouchDevice() && portraitMQ.matches && !rotateSkipped;
+
+    rotate.classList.toggle('show', shouldShow);
+    rotate.setAttribute('aria-hidden', String(!shouldShow));
   }
 
-  function showGate() {
-    if (skipped) return;
-    gate.classList.add('show');
-    document.documentElement.classList.add('rotate-locked');
+  // React to real orientation changes and viewport resizes.
+  if (portraitMQ.addEventListener) {
+    portraitMQ.addEventListener('change', updateOrientationUI);
+  } else if (portraitMQ.addListener) {
+    portraitMQ.addListener(updateOrientationUI); // legacy Safari
+  }
+  window.addEventListener('orientationchange', () => setTimeout(updateOrientationUI, 150));
+  window.addEventListener('resize', updateOrientationUI);
+
+  rotateSkip.addEventListener('click', () => {
+    rotateSkipped = true;
+    updateOrientationUI();
+  });
+
+  /* ── 5. Entry flow ─────────────────────────────────────────────
+     Fullscreen and orientation lock MUST be requested from inside a
+     user-gesture handler (a click on the enter button). We try
+     fullscreen first; if it succeeds we then attempt the landscape
+     lock. Both are best-effort — the experience works regardless.   */
+
+  entryBtn.addEventListener('click', async () => {
+    // 1) Try to enter true fullscreen.
+    if (fsAPI.supported()) {
+      await fsAPI.request(document.documentElement);
+    }
+
+    // 2) Only attempt an orientation lock when we are actually in
+    //    fullscreen — otherwise the browser will reject it anyway.
+    if (fsAPI.active()) {
+      await tryLockLandscape();
+    }
+
+    // 3) Enter the experience no matter what happened above.
+    enterExperience();
+  });
+
+  function enterExperience() {
+    if (entered) return;
+    entered = true;
+
+    entry.classList.add('hidden');
+    app.classList.add('visible');
+    app.setAttribute('aria-hidden', 'false');
+
+    // Show the hint once, then fade it out.
+    setTimeout(() => hintEl.classList.add('show'), 800);
+    setTimeout(() => hintEl.classList.remove('show'), 8000);
+
+    updateOrientationUI();
+    updateFullscreenUI();
+    startParticleField();
   }
 
-  function hideGate() {
-    gate.classList.remove('show');
-    document.documentElement.classList.remove('rotate-locked');
-  }
-
-  function update() {
-    if (needsRotation()) showGate();
-    else hideGate();
-  }
-
-  /* Fullscreen + orientation lock are the only reliable way to force
-     landscape; both require a user gesture, hence the explicit button. */
-  var canLock = !!(screen.orientation && screen.orientation.lock);
-  if (!canLock) {
-    enterBtn.textContent = 'ROTATE DEVICE MANUALLY';
-    enterBtn.classList.add('manual');
-  }
-
-  enterBtn.addEventListener('click', function () {
-    if (!canLock) {
-      enterBtn.classList.remove('nudge');
-      void enterBtn.offsetWidth; /* restart the animation */
-      enterBtn.classList.add('nudge');
+  /* Fullscreen toggle button (always available in the HUD). */
+  fsToggle.addEventListener('click', async () => {
+    if (!fsAPI.supported()) {
+      // Graceful no-op on browsers (mostly iOS Safari) that block it.
+      fsToggle.blur();
       return;
     }
 
-    var root = document.documentElement;
-
-    function lock() {
-      try {
-        var p = screen.orientation.lock('landscape');
-        if (p && p.catch) p.catch(function () {});
-      } catch (e) { /* ignore */ }
-    }
-
-    try {
-      if (root.requestFullscreen) {
-        var pr = root.requestFullscreen();
-        if (pr && pr.then) pr.then(lock, lock);
-        else lock();
-      } else if (root.webkitRequestFullscreen) {
-        root.webkitRequestFullscreen();
-        lock();
-      } else {
-        lock();
-      }
-    } catch (e) { lock(); }
-
-    setTimeout(update, 600);
-  });
-
-  skipBtn.addEventListener('click', function () {
-    skipped = true;
-    hideGate();
-  });
-
-  if (portraitQuery.addEventListener) {
-    portraitQuery.addEventListener('change', update);
-  } else if (portraitQuery.addListener) {
-    portraitQuery.addListener(update);
-  }
-
-  window.addEventListener('orientationchange', function () {
-    setTimeout(update, 180);
-  });
-  window.addEventListener('resize', update);
-  window.addEventListener('load', update);
-
-  update();
-})();
-</script>
-
-<!-- ══════════ MAIN APP ══════════ -->
-<script>
-(function () {
-  'use strict';
-
-  const $ = (sel) => document.querySelector(sel);
-  const NS = 'http://www.w3.org/2000/svg';
-
-  /* ══════════════ 0. BOOT TERMINAL + ACCESS CODE ══════════════ */
-
-  const ACCESS_CODE = '0091';
-
-  const bootScreen   = $('#bootScreen');
-  const bootLog      = $('#bootLog');
-  const bootProgress = $('#bootProgress');
-  const bootStatus   = $('#bootStatus');
-  const bootBrand    = $('#bootBrand');
-  const authPanel    = $('#authPanel');
-  const authInput    = $('#authInput');
-  const authMsg      = $('#authMsg');
-  const codeBoxesEl  = $('#codeBoxes');
-  const codeSpans    = Array.from(codeBoxesEl.querySelectorAll('span'));
-
-  const BOOT_LINES = [
-    { tag: 'OK',   text: 'KERNEL INITIALIZATION' },
-    { tag: 'OK',   text: 'MEMORY CHECK 32.0 TB' },
-    { tag: 'OK',   text: 'VECTOR CHART LOAD' },
-    { tag: 'OK',   text: 'SATELLITE UPLINK STANDBY' },
-    { tag: 'OK',   text: 'COMPASS CALIBRATION' },
-    { tag: 'OK',   text: 'GPS MODULE ONLINE' },
-    { tag: 'OK',   text: 'ROUTING ENGINE READY' },
-    { tag: 'OK',   text: 'GEOCODER UPLINK' },
-    { tag: 'OK',   text: 'GAIA NEURAL CORE' },
-    { tag: 'OK',   text: 'ENCRYPTION LAYER' },
-    { tag: 'OK',   text: 'SECTOR 7G HANDSHAKE' },
-    { tag: 'OK',   text: 'TACTICAL MAP RENDER' },
-    { tag: 'WARN', text: 'SECURITY CLEARANCE REQUIRED', cls: 'warn' }
-  ];
-
-  let code        = '';
-  let authReady   = false;
-  let authLocked  = false;
-  let skipBoot    = false;
-  let bootFinished = false;
-
-  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-  function scramble(el, final, duration) {
-    const glyphs = '!<>-_\\/[]{}—=+*^?#01ABCDEF';
-    const total = Math.max(10, Math.floor(duration / 30));
-    let frame = 0;
-
-    return new Promise((resolve) => {
-      const iv = setInterval(() => {
-        if (skipBoot) {
-          el.textContent = final;
-          clearInterval(iv);
-          resolve();
-          return;
-        }
-        el.textContent = final.split('').map((ch, i) => {
-          if (ch === ' ') return ' ';
-          if (i < (frame / total) * final.length) return ch;
-          return glyphs[Math.floor(Math.random() * glyphs.length)];
-        }).join('');
-        frame++;
-        if (frame > total) {
-          el.textContent = final;
-          clearInterval(iv);
-          resolve();
-        }
-      }, 30);
-    });
-  }
-
-  function typeInto(el, text, speed) {
-    return new Promise((resolve) => {
-      let i = 0;
-      (function step() {
-        if (skipBoot) { el.textContent = text; resolve(); return; }
-        if (i >= text.length) { resolve(); return; }
-        el.textContent += text.charAt(i++);
-        setTimeout(step, speed);
-      })();
-    });
-  }
-
-  function addPromptLine(prompt, cmd) {
-    const row = document.createElement('div');
-    row.className = 'boot-line';
-
-    const p = document.createElement('span');
-    p.className = 'bt-prompt';
-    p.textContent = prompt;
-
-    const c = document.createElement('span');
-    c.className = 'bt-cmd';
-
-    row.append(p, c);
-    bootLog.appendChild(row);
-    return c;
-  }
-
-  function addLogLine(tag, text, cls) {
-    const row = document.createElement('div');
-    row.className = 'boot-line' + (cls ? ' ' + cls : '');
-
-    const t = document.createElement('span');
-    t.className = 'bt-tag' + (tag === 'WARN' ? ' warn' : '');
-    t.textContent = '[' + tag + ']';
-
-    const txt = document.createElement('span');
-    txt.className = 'bt-txt';
-
-    row.append(t, txt);
-    bootLog.appendChild(row);
-    return txt;
-  }
-
-  async function runBoot() {
-    await sleep(700);
-    await scramble(bootBrand, 'ORBITAL COMMAND', 700);
-    await sleep(180);
-
-    const cmdEl = addPromptLine('root@orbital:~$', '');
-    await typeInto(cmdEl, './sys.init --sector=7G', 16);
-    await sleep(140);
-
-    for (let i = 0; i < BOOT_LINES.length; i++) {
-      const line = BOOT_LINES[i];
-      const txt = addLogLine(line.tag, '', line.cls);
-
-      if (skipBoot) {
-        txt.textContent = line.text;
-      } else {
-        await typeInto(txt, line.text, 8);
-      }
-
-      bootProgress.style.width = (((i + 1) / BOOT_LINES.length) * 100).toFixed(1) + '%';
-
-      if (!skipBoot) await sleep(45);
-    }
-
-    await sleep(220);
-    revealAuth();
-  }
-
-  function revealAuth() {
-    if (authReady) return;
-    authReady = true;
-
-    bootStatus.textContent = 'AWAITING CLEARANCE CODE';
-    const skipEl = $('#bootSkip');
-    if (skipEl) skipEl.textContent = 'KEYBOARD OR KEYPAD INPUT';
-
-    authPanel.classList.add('show');
-    setTimeout(() => authInput.focus(), 220);
-  }
-
-  bootScreen.addEventListener('click', () => {
-    if (!authReady) skipBoot = true;
-  });
-
-  function renderCode() {
-    codeSpans.forEach((box, i) => {
-      box.textContent = code.charAt(i) || '';
-      box.classList.toggle('filled', i < code.length);
-    });
-  }
-
-  function pressDigit(d) {
-    if (!authReady || authLocked || code.length >= 4) return;
-    code += d;
-    authInput.value = code;
-    renderCode();
-    if (code.length === 4) submitCode();
-  }
-
-  function clearCode() {
-    if (authLocked) return;
-    code = '';
-    authInput.value = '';
-    renderCode();
-  }
-
-  async function submitCode() {
-    if (authLocked) return;
-    if (code.length !== 4) return;
-
-    authLocked = true;
-
-    if (code === ACCESS_CODE) {
-      codeBoxesEl.classList.add('granted');
-      authMsg.textContent = 'ACCESS GRANTED · WELCOME, COMMANDER';
-      authMsg.className = 'auth-msg granted';
-      bootStatus.textContent = 'SYSTEM ONLINE';
-      await sleep(950);
-      finishBoot();
+    if (fsAPI.active()) {
+      await fsAPI.exit();
+      tryUnlockOrientation();
     } else {
-      codeBoxesEl.classList.add('denied');
-      authMsg.textContent = 'ACCESS DENIED · INVALID CLEARANCE CODE';
-      authMsg.className = 'auth-msg denied';
-      await sleep(850);
-
-      code = '';
-      authInput.value = '';
-      renderCode();
-      codeBoxesEl.classList.remove('denied');
-
-      authMsg.textContent = 'ENTER 4-DIGIT ACCESS CODE';
-      authMsg.className = 'auth-msg';
-
-      authLocked = false;
-      authInput.focus();
+      await fsAPI.request(document.documentElement);
+      if (fsAPI.active()) await tryLockLandscape();
     }
+    updateFullscreenUI();
+  });
+
+  /* Keep the HUD button's state in sync with the real browser state,
+     even if the user exits fullscreen with Esc or the system gesture. */
+  function updateFullscreenUI() {
+    const isFS = fsAPI.active();
+    fsToggle.classList.toggle('is-fullscreen', isFS);
+    fsToggle.setAttribute('aria-label', isFS ? 'Exit fullscreen' : 'Enter fullscreen');
+    fsToggle.title = isFS ? 'Exit fullscreen' : 'Enter fullscreen';
   }
 
-  authInput.addEventListener('input', () => {
-    if (!authReady) return;
-    if (authLocked) { authInput.value = code; return; }
-
-    const digits = authInput.value.replace(/\D/g, '').slice(0, 4);
-    authInput.value = digits;
-    code = digits;
-    renderCode();
-
-    if (code.length === 4) submitCode();
+  ['fullscreenchange', 'webkitfullscreenchange',
+   'mozfullscreenchange', 'MSFullscreenChange'].forEach((evt) => {
+    document.addEventListener(evt, updateFullscreenUI);
   });
 
-  authInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      if (code.length === 4) submitCode();
-    }
-  });
-
-  document.querySelectorAll('#keypad button').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (!authReady || authLocked) return;
-
-      const k = btn.dataset.key;
-
-      if (k === 'clr') {
-        clearCode();
-      } else if (k === 'ent') {
-        if (code.length === 4) submitCode();
-      } else {
-        pressDigit(k);
-      }
-
-      authInput.focus();
-    });
-  });
-
-  document.addEventListener('keydown', (e) => {
-    if (!authReady || authLocked) return;
-    if (document.activeElement === authInput) return;
-
-    if (/^[0-9]$/.test(e.key)) {
-      pressDigit(e.key);
-    } else if (e.key === 'Backspace') {
-      e.preventDefault();
-      code = code.slice(0, -1);
-      authInput.value = code;
-      renderCode();
-    } else if (e.key === 'Enter' && code.length === 4) {
-      submitCode();
-    }
-  });
-
-  function finishBoot() {
-    if (bootFinished) return;
-    bootFinished = true;
-
-    bootScreen.classList.add('done');
-    authInput.blur();
-
-    setTimeout(() => {
-      bootScreen.style.display = 'none';
-      try { map.invalidateSize(); } catch (e) { /* map not ready — safe */ }
-    }, 900);
+  // If the API isn't available, adjust the note on the entry screen.
+  if (!fsAPI.supported()) {
+    entryNote.textContent =
+      'Fullscreen is not supported on this browser — the experience will still fill the screen.';
   }
 
-  runBoot();
+  /* ── 6. Particle field ─────────────────────────────────────────
+     A pointer-reactive field of glowing particles drawn on a 2D
+     canvas. Particle count scales with screen area and is capped so
+     it stays smooth on phones. Pointer drag repels particles; a tap
+     also emits a ripple + a small burst.                             */
 
-  /* ══════════════ 1. CLOCK ══════════════ */
+  let particles = [];
+  let ripples   = [];
+  let dpr       = 1;
+  let w = 0, h  = 0;
+  let pointer   = { x: 0, y: 0, active: false };
+  let rafId     = null;
+  let lastFrame = 0;
+  let fieldStarted = false;
 
-  const clockEl = $('#clock');
-  function tickClock() { clockEl.textContent = new Date().toISOString().slice(11, 19); }
-  tickClock();
-  setInterval(tickClock, 1000);
-
-  /* ══════════════ 2. MAP (VECTOR + SATELLITE) ══════════════ */
-
-  const map = L.map('map', {
-    center: [20, 0],
-    zoom: 2,
-    minZoom: 2,
-    maxZoom: 18,
-    zoomControl: false,
-    attributionControl: false,
-    worldCopyJump: true
-  });
-
-  L.control.zoom({ position: 'topright' }).addTo(map);
-
-  const coordLine  = $('#coordLine');
-  const sourceLine = $('#sourceLine');
-
-  function updateCoords() {
-    const c = map.getCenter();
-    const latDir = c.lat >= 0 ? 'N' : 'S';
-    const lonDir = c.lng >= 0 ? 'E' : 'W';
-    coordLine.textContent =
-      `LAT ${Math.abs(c.lat).toFixed(3)}°${latDir} · LON ${Math.abs(c.lng).toFixed(3)}°${lonDir}`;
-  }
-  map.on('move', updateCoords);
-  updateCoords();
-
-  /* ── base layers: dark-green vector (default) + satellite ── */
-
-  let vectorGroup = L.layerGroup();
-  let satelliteGroup = null;
-  let baseLayerKind = 'vector';
-
-  function buildSatelliteGroup() {
-    if (satelliteGroup) return satelliteGroup;
-
-    const imagery = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, maxNativeZoom: 18, attribution: 'Esri World Imagery' }
-    );
-
-    const labels = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, maxNativeZoom: 18 }
-    );
-
-    satelliteGroup = L.layerGroup([imagery, labels]);
-    return satelliteGroup;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    w = window.innerWidth;
+    h = window.innerHeight;
+    canvas.width  = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width  = w + 'px';
+    canvas.style.height = h + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    initParticles();
   }
 
-  function setBaseLayer(kind) {
-    baseLayerKind = (kind === 'satellite') ? 'satellite' : 'vector';
-    const container = map.getContainer();
-
-    if (baseLayerKind === 'satellite') {
-      if (map.hasLayer(vectorGroup)) map.removeLayer(vectorGroup);
-      buildSatelliteGroup().addTo(map);
-      container.classList.add('sat-mode');
-      sourceLine.textContent = 'SATELLITE · ESRI WORLD IMAGERY · SCROLL TO ZOOM';
-    } else {
-      if (satelliteGroup && map.hasLayer(satelliteGroup)) map.removeLayer(satelliteGroup);
-      vectorGroup.addTo(map);
-      container.classList.remove('sat-mode');
-      sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
-    }
-
-    document.querySelectorAll('.lt-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.layer === baseLayerKind);
-    });
-
-    const sweep = document.querySelector('.radar-sweep');
-    if (sweep) sweep.style.opacity = baseLayerKind === 'satellite' ? '0.35' : '1';
-  }
-
-  document.querySelectorAll('.lt-btn').forEach((b) => {
-    b.addEventListener('click', () => setBaseLayer(b.dataset.layer));
-  });
-
-  function initVectorMap() {
-    const pane = map.getPane('vecPane') || map.createPane('vecPane');
-    pane.style.zIndex = 350;
-
-    const graticuleStyle = {
-      pane: 'vecPane',
-      color: 'rgba(0, 255, 65, .2)',
-      weight: 1,
-      interactive: false
-    };
-
-    for (let lon = -180; lon <= 180; lon += 30) {
-      L.polyline([[-85, lon], [85, lon]], graticuleStyle).addTo(vectorGroup);
-    }
-
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const s = Object.assign({}, graticuleStyle,
-        lat === 0 ? { color: 'rgba(0, 255, 65, .5)', weight: 1.4 } : {});
-      L.polyline([[lat, -180], [lat, 180]], s).addTo(vectorGroup);
-    }
-
-    vectorGroup.addTo(map);
-
-    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')
-      .then((r) => {
-        if (!r.ok) throw new Error('topojson fetch failed');
-        return r.json();
-      })
-      .then((topo) => {
-        const land = topojson.feature(topo, topo.objects.land);
-        L.geoJSON(land, {
-          pane: 'vecPane',
-          interactive: false,
-          style: {
-            color: 'rgba(0, 255, 65, .65)',
-            weight: 1,
-            fillColor: 'rgba(0, 255, 65, .08)',
-            fillOpacity: 1
-          }
-        }).addTo(vectorGroup);
-
-        if (baseLayerKind === 'vector') {
-          sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
-        }
-      })
-      .catch(() => {
-        sourceLine.textContent = 'VECTOR DATA UNAVAILABLE · GRATICULE ONLY';
+  function initParticles() {
+    // Scale with area, cap for performance. 40..160 particles.
+    const target = Math.min(160, Math.max(40, Math.floor((w * h) / 9000)));
+    particles = [];
+    for (let i = 0; i < target; i++) {
+      particles.push({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * (prefersReducedMotion ? 0.05 : 0.25),
+        vy: (Math.random() - 0.5) * (prefersReducedMotion ? 0.05 : 0.25),
+        r: Math.random() * 1.6 + 0.4,
+        hue: 180 + Math.random() * 100, // cyan → purple range
+        alpha: Math.random() * 0.5 + 0.3,
       });
-  }
-
-  initVectorMap();
-
-  /* ══════════════ 3. LIVE LOCATION TRACKING ══════════════ */
-
-  const locateBtn = $('#locateBtn');
-  let liveMarker = null;
-  let liveCircle = null;
-  let liveWatchId = null;
-  let liveActive = false;
-  let lastKnownPosition = null;
-
-  const LIVE_ICON = L.divIcon({
-    className: '',
-    html: '<div class="live-pulse"></div>',
-    iconSize: [18, 18],
-    iconAnchor: [9, 9]
-  });
-
-  function applyLivePosition(lat, lng, accuracy) {
-    if (!liveMarker) {
-      liveMarker = L.marker([lat, lng], {
-        icon: LIVE_ICON,
-        interactive: false,
-        zIndexOffset: 1000
-      }).addTo(map);
-    } else {
-      liveMarker.setLatLng([lat, lng]);
-    }
-
-    if (!liveCircle) {
-      liveCircle = L.circle([lat, lng], {
-        radius: accuracy,
-        color: 'rgba(0, 255, 65, .55)',
-        weight: 1,
-        fillColor: 'rgba(0, 255, 65, .10)',
-        fillOpacity: 1,
-        interactive: false
-      }).addTo(map);
-    } else {
-      liveCircle.setLatLng([lat, lng]);
-      liveCircle.setRadius(accuracy);
     }
   }
 
-  function startLiveTracking() {
-    if (!navigator.geolocation) {
-      sourceLine.textContent = 'GPS UNAVAILABLE · BROWSER DOES NOT SUPPORT GEOLOCATION';
-      return;
-    }
-
-    locateBtn.classList.add('spinning');
-    sourceLine.textContent = 'ACQUIRING GPS SIGNAL…';
-
-    liveWatchId = navigator.geolocation.watchPosition(
-      onPositionUpdate,
-      onPositionError,
-      {
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 1000
-      }
-    );
+  function onPointerMove(e) {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
   }
-
-  function stopLiveTracking() {
-    if (liveWatchId !== null) {
-      navigator.geolocation.clearWatch(liveWatchId);
-      liveWatchId = null;
-    }
-    liveActive = false;
-    locateBtn.classList.remove('active', 'spinning');
-    sourceLine.textContent = 'LIVE TRACKING PAUSED';
-  }
-
-  function onPositionUpdate(pos) {
-    const lat = pos.coords.latitude;
-    const lng = pos.coords.longitude;
-    const accuracy = pos.coords.accuracy || 0;
-
-    const firstFix = !liveActive;
-
-    lastKnownPosition = { lat, lng };
-
-    locateBtn.classList.remove('spinning');
-    locateBtn.classList.add('active');
-    liveActive = true;
-
-    applyLivePosition(lat, lng, accuracy);
-
-    sourceLine.textContent =
-      `LIVE · ACCURACY ±${Math.round(accuracy)} m · ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-
-    if (firstFix) {
-      map.flyTo([lat, lng], 11, { duration: 1.6 });
-    }
-  }
-
-  function onPositionError(err) {
-    locateBtn.classList.remove('spinning');
-
-    let msg = 'GPS ERROR';
-    if (err.code === 1) msg = 'GPS PERMISSION DENIED';
-    else if (err.code === 2) msg = 'GPS POSITION UNAVAILABLE';
-    else if (err.code === 3) msg = 'GPS TIMEOUT';
-
-    sourceLine.textContent = msg;
-  }
-
-  locateBtn.addEventListener('click', () => {
-    if (liveActive || liveWatchId !== null) {
-      stopLiveTracking();
-    } else {
-      startLiveTracking();
-    }
-  });
-
-  /* ══════════════ 3b. AUTO-RELOCATE ══════════════ */
-
-  const relocateBtn = $('#relocateBtn');
-  let relocating = false;
-
-  function relocateToMe() {
-    if (relocating) return;
-
-    /* Already tracking? Just recenter to the last fix — instant, no API call. */
-    if (liveActive && lastKnownPosition) {
-      map.flyTo([lastKnownPosition.lat, lastKnownPosition.lng], 14, { duration: 1.2 });
-      sourceLine.textContent =
-        `RECENTERED · ${lastKnownPosition.lat.toFixed(4)}, ${lastKnownPosition.lng.toFixed(4)}`;
-      relocateBtn.classList.add('active');
-      setTimeout(() => relocateBtn.classList.remove('active'), 900);
-      return;
-    }
-
-    if (!navigator.geolocation) {
-      sourceLine.textContent = 'GPS UNAVAILABLE · BROWSER DOES NOT SUPPORT GEOLOCATION';
-      return;
-    }
-
-    relocating = true;
-    relocateBtn.classList.add('spinning');
-    sourceLine.textContent = 'AUTO-RELOCATE · ACQUIRING FIX…';
-
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        relocating = false;
-        relocateBtn.classList.remove('spinning');
-        relocateBtn.classList.add('active');
-        setTimeout(() => relocateBtn.classList.remove('active'), 1400);
-
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        const accuracy = pos.coords.accuracy || 0;
-
-        lastKnownPosition = { lat, lng };
-        applyLivePosition(lat, lng, accuracy);
-
-        map.flyTo([lat, lng], 14, { duration: 1.4 });
-
-        sourceLine.textContent =
-          `RELOCATED · ACCURACY ±${Math.round(accuracy)} m · ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-      },
-      (err) => {
-        relocating = false;
-        relocateBtn.classList.remove('spinning');
-
-        let msg = 'GPS ERROR';
-        if (err.code === 1) msg = 'GPS PERMISSION DENIED · ALLOW LOCATION TO RELOCATE';
-        else if (err.code === 2) msg = 'GPS POSITION UNAVAILABLE';
-        else if (err.code === 3) msg = 'GPS TIMEOUT · TRY AGAIN';
-
-        sourceLine.textContent = msg;
-      },
-      { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
-    );
-  }
-
-  relocateBtn.addEventListener('click', relocateToMe);
-
-  /* ══════════════ 4. ROUTING (OSRM — KEYLESS) ══════════════ */
-
-  const OSRM_BASE = 'https://router.project-osrm.org/route/v1/driving';
-
-  const routeInfo = $('#routeInfo');
-  const riDist    = $('#riDist');
-  const riDur     = $('#riDur');
-  const riClear   = $('#riClear');
-
-  let routeLayer = null;
-  let destMarker = null;
-
-  function clearRoute() {
-    if (routeLayer) {
-      map.removeLayer(routeLayer);
-      routeLayer = null;
-    }
-    if (destMarker) {
-      map.removeLayer(destMarker);
-      destMarker = null;
-    }
-    routeInfo.classList.remove('show');
-    riDist.textContent = '--';
-    riDur.textContent = '--';
-  }
-
-  async function fetchRoute(start, end) {
-    const url = `${OSRM_BASE}/${start.lng},${start.lat};${end.lng},${end.lat}`
-      + '?overview=full&geometries=geojson&steps=false';
-
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('OSRM request failed: ' + res.status);
-
-    const data = await res.json();
-    if (!data.routes || !data.routes.length) throw new Error('No route found');
-
-    return data.routes[0];
-  }
-
-  function drawRoute(route, endLatLng) {
-    if (routeLayer) {
-      map.removeLayer(routeLayer);
-      routeLayer = null;
-    }
-
-    routeLayer = L.geoJSON(route.geometry, {
-      style: {
-        color: '#00ff41',
-        weight: 4,
-        opacity: 0.9,
-        lineCap: 'round',
-        lineJoin: 'round',
-        dashArray: '1 8',
-        className: 'route-line'
-      }
-    }).addTo(map);
-
-    if (!destMarker) {
-      const destIcon = L.divIcon({
-        className: '',
-        html: '<div class="dest-pin"></div>',
-        iconSize: [16, 16],
-        iconAnchor: [8, 16]
-      });
-      destMarker = L.marker(endLatLng, { icon: destIcon }).addTo(map);
-    } else {
-      destMarker.setLatLng(endLatLng);
-    }
-
-    const distKm = (route.distance / 1000).toFixed(1);
-    const durMin = Math.round(route.duration / 60);
-
-    riDist.textContent = `${distKm} km`;
-    riDur.textContent = `${durMin} min`;
-    routeInfo.classList.add('show');
-
-    map.fitBounds(routeLayer.getBounds(), { padding: [60, 60] });
-  }
-
-  async function routeTo(lat, lng) {
-    if (!lastKnownPosition) {
-      sourceLine.textContent = 'ENABLE LIVE TRACKING FIRST · CLICK ◎';
-      if (destMarker) map.removeLayer(destMarker);
-      const destIcon = L.divIcon({
-        className: '',
-        html: '<div class="dest-pin"></div>',
-        iconSize: [16, 16],
-        iconAnchor: [8, 16]
-      });
-      destMarker = L.marker([lat, lng], { icon: destIcon }).addTo(map);
-      map.flyTo([lat, lng], 10, { duration: 2 });
-      return;
-    }
-
-    sourceLine.textContent = 'CALCULATING ROUTE…';
-
-    try {
-      const route = await fetchRoute(lastKnownPosition, { lat, lng });
-      drawRoute(route, [lat, lng]);
-      sourceLine.textContent = 'ROUTE ACTIVE · OSRM DRIVING PROFILE';
-    } catch (err) {
-      sourceLine.textContent = 'ROUTE UNAVAILABLE · OSRM DID NOT RESPOND';
-      console.error(err);
-    }
-  }
-
-  riClear.addEventListener('click', clearRoute);
-
-  /* ══════════════ 5. SEARCH (Nominatim — keyless) ══════════════ */
-
-  const searchInput   = $('#searchInput');
-  const searchBtn     = $('#searchBtn');
-  const searchResults = $('#searchResults');
-  let   searchMarker  = null;
-  let   searchTimeout = null;
-  let   searchSeq     = 0;
-
-  searchInput.addEventListener('input', () => {
-    clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(() => performSearch(searchInput.value), 350);
-  });
-
-  searchInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      performSearch(searchInput.value);
-    }
-  });
-
-  searchBtn.addEventListener('click', () => performSearch(searchInput.value));
-
-  async function performSearch(query) {
-    if (!query || query.trim().length < 2) {
-      searchResults.classList.remove('active');
-      return;
-    }
-
-    const seq = ++searchSeq;
-
-    searchResults.innerHTML = '<div class="search-result-item"><span class="sr-title">SEARCHING…</span></div>';
-    searchResults.classList.add('active');
-
-    try {
-      const url = 'https://nominatim.openstreetmap.org/search'
-        + '?q=' + encodeURIComponent(query)
-        + '&format=json&limit=5&addressdetails=1';
-
-      const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
-      const data = await res.json();
-
-      if (seq !== searchSeq) return;
-
-      searchResults.innerHTML = '';
-
-      if (!data || data.length === 0) {
-        searchResults.innerHTML =
-          '<div class="search-result-item"><span class="sr-title">NO RESULTS</span>' +
-          '<span class="sr-sub">Try a city, country or landmark.</span></div>';
-        return;
-      }
-
-      data.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'search-result-item';
-
-        const title = document.createElement('span');
-        title.className = 'sr-title';
-        title.textContent = item.display_name.split(',')[0] || item.display_name;
-
-        const sub = document.createElement('span');
-        sub.className = 'sr-sub';
-        sub.textContent = item.display_name;
-
-        row.append(title, sub);
-
-        row.addEventListener('click', () => {
-          const lat = parseFloat(item.lat);
-          const lon = parseFloat(item.lon);
-
-          if (searchMarker) map.removeLayer(searchMarker);
-
-          const icon = L.divIcon({
-            className: '',
-            html: '<div class="custom-marker"></div>',
-            iconSize: [14, 14],
-            iconAnchor: [7, 7]
-          });
-
-          searchMarker = L.marker([lat, lon], { icon })
-            .addTo(map)
-            .bindPopup(
-              '<b>' + item.display_name + '</b><br>' +
-              'LAT ' + lat.toFixed(4) + ' · LON ' + lon.toFixed(4)
-            )
-            .openPopup();
-
-          searchResults.classList.remove('active');
-          searchInput.value = item.display_name;
-
-          routeTo(lat, lon);
+  function onPointerLeave() { pointer.active = false; }
+  function onPointerDown(e) {
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.active = true;
+
+    // Expanding ripple
+    ripples.push({ x: e.clientX, y: e.clientY, r: 0, maxR: 220, alpha: 0.7 });
+
+    // Small radial burst (skipped under reduced-motion)
+    if (!prefersReducedMotion) {
+      const burstCount = 8;
+      for (let i = 0; i < burstCount; i++) {
+        const angle = (Math.PI * 2 * i) / burstCount + Math.random() * 0.3;
+        const speed = 1.5 + Math.random() * 1.5;
+        particles.push({
+          x: e.clientX,
+          y: e.clientY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          r: Math.random() * 2 + 0.5,
+          hue: 180 + Math.random() * 100,
+          alpha: 1,
+          life: 1,
+          ephemeral: true,
         });
-
-        searchResults.appendChild(row);
-      });
-    } catch (err) {
-      if (seq !== searchSeq) return;
-      searchResults.innerHTML =
-        '<div class="search-result-item"><span class="sr-title">SEARCH UNAVAILABLE</span>' +
-        '<span class="sr-sub">Network error — geocoder unreachable.</span></div>';
-    }
-  }
-
-  map.on('click', () => searchResults.classList.remove('active'));
-
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') searchResults.classList.remove('active');
-  });
-
-  /* ══════════════ 5b. KEYBOARD SHORTCUT FOR AUTO-RELOCATE ══════════════ */
-
-  document.addEventListener('keydown', (e) => {
-    if (!bootFinished) return;
-    if (document.activeElement === authInput) return;
-    if (document.activeElement === searchInput) return;
-
-    if (e.key === 'r' || e.key === 'R') {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      e.preventDefault();
-      relocateToMe();
-    }
-  });
-
-  /* ══════════════ 6. DIGITAL COMPASS ══════════════ */
-
-  const ticksGroup = $('#ticks');
-
-  for (let i = 0; i < 72; i++) {
-    const angle = (i * 5) * Math.PI / 180;
-    const major = i % 9 === 0;
-    const r1 = 78;
-    const r2 = major ? 89 : 85;
-
-    const line = document.createElementNS(NS, 'line');
-    line.setAttribute('x1', (100 + Math.sin(angle) * r1).toFixed(2));
-    line.setAttribute('y1', (100 - Math.cos(angle) * r1).toFixed(2));
-    line.setAttribute('x2', (100 + Math.sin(angle) * r2).toFixed(2));
-    line.setAttribute('y2', (100 - Math.cos(angle) * r2).toFixed(2));
-    line.setAttribute('class', major ? 'c-tick c-tick-major' : 'c-tick');
-    ticksGroup.appendChild(line);
-  }
-
-  [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([label, deg]) => {
-    const a = deg * Math.PI / 180;
-    const t = document.createElementNS(NS, 'text');
-    t.setAttribute('x', (100 + Math.sin(a) * 58).toFixed(2));
-    t.setAttribute('y', (100 - Math.cos(a) * 58 + 3.5).toFixed(2));
-    t.setAttribute('class', 'cardinal' + (label === 'N' ? ' n' : ''));
-    t.textContent = label;
-    ticksGroup.parentNode.insertBefore(t, ticksGroup.nextSibling);
-  });
-
-  const needle     = $('#needle');
-  const headingVal = $('#headingVal');
-
-  let heading = 42;
-  let headingTarget = 42;
-
-  setInterval(() => {
-    headingTarget = (headingTarget + (Math.random() - 0.5) * 46 + 360) % 360;
-  }, 2600);
-
-  function animateNeedle() {
-    let delta = headingTarget - heading;
-    if (delta > 180) delta -= 360;
-    if (delta < -180) delta += 360;
-
-    heading = (heading + delta * 0.045 + 360) % 360;
-
-    needle.style.transform = 'rotate(' + heading.toFixed(2) + 'deg)';
-    headingVal.textContent = String(Math.round(heading)).padStart(3, '0') + '°';
-
-    requestAnimationFrame(animateNeedle);
-  }
-  requestAnimationFrame(animateNeedle);
-
-  /* ══════════════ 7. ENVIRONMENT TELEMETRY ══════════════ */
-
-  const env = { temp: 21.4, wind: 12.6, hum: 48, pres: 1013, dir: 45 };
-
-  const el = {
-    temp: $('#temp'), tempBar: $('#tempBar'),
-    wind: $('#wind'), windBar: $('#windBar'),
-    hum:  $('#hum'),  humBar:  $('#humBar'),
-    pres: $('#pres'), presBar: $('#presBar'),
-    windArrow: $('#windArrow'),
-    envMeta: $('#envMeta')
-  };
-
-  function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
-
-  function updateEnv() {
-    env.temp = clamp(env.temp + (Math.random() - 0.5) * 1.1, 14, 34);
-    env.wind = clamp(env.wind + (Math.random() - 0.5) * 2.4, 0.4, 31);
-    env.hum  = clamp(env.hum  + (Math.random() - 0.5) * 5,   18, 96);
-    env.pres = clamp(env.pres + (Math.random() - 0.5) * 3,   988, 1035);
-    env.dir  = (env.dir + (Math.random() - 0.5) * 60 + 360) % 360;
-
-    el.temp.textContent = env.temp.toFixed(1);
-    el.wind.textContent = env.wind.toFixed(1);
-    el.hum.textContent  = Math.round(env.hum);
-    el.pres.textContent = Math.round(env.pres);
-
-    el.tempBar.style.width = ((env.temp - 10) / 30 * 100).toFixed(1) + '%';
-    el.windBar.style.width = (env.wind / 32 * 100).toFixed(1) + '%';
-    el.humBar.style.width  = env.hum.toFixed(1) + '%';
-    el.presBar.style.width = ((env.pres - 980) / 60 * 100).toFixed(1) + '%';
-
-    el.windArrow.style.transform = 'rotate(' + env.dir.toFixed(0) + 'deg)';
-    el.envMeta.textContent = 'LIVE · ' + Math.round(env.dir) + '°';
-  }
-
-  updateEnv();
-  setInterval(updateEnv, 2200);
-
-  /* ══════════════════════════════════════════════════════════════
-     8. GAIA — AI ASSISTANT
-     Locates places on the map, analyses wind / temperature /
-     humidity / pressure, switches base layers, and responds to
-     the wake phrase "Hey Gaia".
-     ══════════════════════════════════════════════════════════════ */
-
-  const gaiaOrb    = $('#gaiaOrb');
-  const gaiaPanel  = $('#gaiaPanel');
-  const gaiaLogEl  = $('#gaiaLog');
-  const gaiaForm   = $('#gaiaForm');
-  const gaiaInput  = $('#gaiaInput');
-  const gaiaState  = $('#gaiaState');
-  const gaiaMicBtn = $('#gaiaMic');
-  const gaiaClose  = $('#gaiaClose');
-
-  const WAKE_REPLY = 'How may I help you, sir.';
-
-  let gaiaAwake      = false;
-  let gaiaAwakeUntil = 0;
-
-  /* ── speech output ── */
-
-  let gaiaVoice = null;
-  let gaiaSpeaking = false;
-
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.onvoiceschanged = () => { gaiaVoice = null; };
-  }
-
-  function pickGaiaVoice() {
-    if (gaiaVoice) return gaiaVoice;
-    if (!('speechSynthesis' in window)) return null;
-    const vs = window.speechSynthesis.getVoices();
-    if (!vs || !vs.length) return null;
-    gaiaVoice =
-      vs.find(v => /en-GB/i.test(v.lang) && /male|daniel|george|arthur/i.test(v.name)) ||
-      vs.find(v => /en-GB/i.test(v.lang)) ||
-      vs.find(v => /^en/i.test(v.lang)) ||
-      vs[0];
-    return gaiaVoice;
-  }
-
-  function speak(text) {
-    if (!('speechSynthesis' in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(text);
-      u.lang   = 'en-GB';
-      u.rate   = 1.0;
-      u.pitch  = 0.92;
-      u.volume = 1;
-      const v = pickGaiaVoice();
-      if (v) u.voice = v;
-      u.onstart = () => { gaiaSpeaking = true; pauseRecognition(); };
-      u.onend   = () => { gaiaSpeaking = false; resumeRecognition(); };
-      u.onerror = () => { gaiaSpeaking = false; resumeRecognition(); };
-      window.speechSynthesis.speak(u);
-    } catch (e) { /* no speech available */ }
-  }
-
-  /* ── chat log ── */
-
-  function gaiaSetState(txt) {
-    if (gaiaState) gaiaState.textContent = txt;
-  }
-
-  function gaiaAdd(who, text, cls) {
-    const row = document.createElement('div');
-    row.className = 'gaia-msg' + (who === 'user' ? ' user' : '') + (cls ? ' ' + cls : '');
-    row.textContent = text;
-    gaiaLogEl.appendChild(row);
-    gaiaLogEl.scrollTop = gaiaLogEl.scrollHeight;
-    return row;
-  }
-
-  function gaiaReply(text) {
-    gaiaAdd('gaia', text);
-    gaiaSetState('STANDBY');
-    speak(text);
-  }
-
-  /* ── speech recognition ── */
-
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition      = null;
-  let voiceOn          = false;
-  let gaiaListening    = false;
-  let suppressRestart  = false;
-  let lastHandledResult = null;
-
-  function pauseRecognition() {
-    if (!recognition || !voiceOn) return;
-    suppressRestart = true;
-    try { recognition.abort(); } catch (e) { /* ignore */ }
-  }
-
-  function resumeRecognition() {
-    if (!recognition || !voiceOn) return;
-    suppressRestart = false;
-    setTimeout(() => {
-      try { recognition.start(); } catch (e) { /* already running */ }
-    }, 240);
-  }
-
-  function startRecognition() {
-    if (!recognition || !voiceOn) return;
-    try { recognition.start(); } catch (e) { /* already started */ }
-  }
-
-  if (SR) {
-    recognition = new SR();
-    recognition.continuous     = true;
-    recognition.interimResults = true;
-    recognition.lang           = 'en-US';
-
-    recognition.onstart = () => {
-      gaiaListening = true;
-      gaiaOrb.classList.add('listening');
-      gaiaMicBtn.classList.add('on');
-      if (!gaiaSpeaking) gaiaSetState('LISTENING');
-    };
-
-    recognition.onend = () => {
-      gaiaListening = false;
-      gaiaOrb.classList.remove('listening');
-      if (!voiceOn) {
-        gaiaMicBtn.classList.remove('on');
-        gaiaSetState('STANDBY');
       }
-      if (voiceOn && !suppressRestart) {
-        setTimeout(() => {
-          try { recognition.start(); } catch (e) { /* ignore */ }
-        }, 320);
-      }
-    };
-
-    recognition.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-        voiceOn = false;
-        gaiaMicBtn.classList.remove('on');
-        gaiaOrb.classList.remove('listening');
-        gaiaSetState('MIC BLOCKED');
-        gaiaAdd('gaia', 'Microphone access was blocked, sir. Enable it in your browser to use voice.', 'dim');
-      }
-    };
-
-    recognition.onresult = (e) => {
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (!r.isFinal) continue;
-        if (r === lastHandledResult) continue;
-        lastHandledResult = r;
-
-        const said = (r[0] && r[0].transcript ? r[0].transcript : '').trim();
-        if (said) handleVoice(said);
-      }
-    };
+    }
   }
 
-  function hasWake(t) {
-    return /\b(hey|hi|ok|okay|yo|hay)\b[^a-z]{0,5}(gaia|gaea|gaya|guy a)\b/.test(t);
-  }
-
-  function handleVoice(text) {
-    const norm = text.toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-
-    if (hasWake(norm)) {
-      gaiaAwake = true;
-      gaiaAwakeUntil = Date.now() + 20000;
-
-      openGaia();
-      gaiaAdd('gaia', WAKE_REPLY);
-      gaiaSetState('AWAKE');
-      speak(WAKE_REPLY);
-
-      const rest = norm
-        .replace(/^.*?\b(?:hey|hi|ok|okay|yo|hay)\b[^a-z]{0,5}(?:gaia|gaea|gaya)\b/, '')
-        .replace(/^[^a-z0-9]+/, '')
-        .trim();
-
-      if (rest.length > 2) {
-        setTimeout(() => runCommand(rest, true), 1000);
-      }
-      return;
+  function updateParticles(dt) {
+    // Ripples expand and fade.
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r     += 4 * (dt / 16);
+      rp.alpha -= 0.015 * (dt / 16);
+      if (rp.alpha <= 0 || rp.r >= rp.maxR) ripples.splice(i, 1);
     }
 
-    if (!gaiaAwake || Date.now() > gaiaAwakeUntil) return;
-    gaiaAwake = false;
-    runCommand(text, true);
-  }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
 
-  /* ── command handling ── */
-
-  async function runCommand(raw, fromVoice) {
-    const text = String(raw || '').trim();
-    if (!text) return;
-
-    gaiaAdd('user', text);
-    gaiaSetState('PROCESSING');
-
-    const t = text.toLowerCase()
-      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-      .replace(/^(?:hey|hi|ok|okay|yo|hay)\b[^a-z]{0,5}(?:gaia|gaea|gaya)\b[^a-z0-9]*/, '')
-      .trim();
-
-    if (!t) { gaiaReply(WAKE_REPLY); return; }
-
-    /* greeting */
-    if (/^(hi|hello|hey|yo|good (morning|afternoon|evening))\b/.test(t) &&
-        t.length < 26 && !/locate|find|show|where|route/.test(t)) {
-      gaiaReply(WAKE_REPLY);
-      return;
-    }
-
-    /* help */
-    if (/\bhelp\b|what can you do|capabilit/.test(t)) {
-      gaiaReply('I can locate places on the map, plot a driving route, switch between vector and satellite layers, ' +
-                'and analyse wind, temperature, humidity and pressure. Try "locate Tokyo" or "analyse wind and temperature".');
-      return;
-    }
-
-    /* base layer */
-    if (/satellite|sat view|satellite view|aerial/.test(t)) {
-      setBaseLayer('satellite');
-      gaiaReply('Satellite imagery online, sir.');
-      return;
-    }
-    if (/\bvector\b|dark map|green map|schematic/.test(t)) {
-      setBaseLayer('vector');
-      gaiaReply('Vector overlay restored, sir.');
-      return;
-    }
-
-    /* route clearing */
-    if (/(clear|remove|cancel|delete)\b.*\broute\b|^clear$/.test(t)) {
-      clearRoute();
-      gaiaReply('Route cleared.');
-      return;
-    }
-
-    /* zoom */
-    if (/zoom in|closer|magnify/.test(t))  { map.zoomIn(1);  gaiaReply('Zooming in.');  return; }
-    if (/zoom out|further|wider/.test(t))  { map.zoomOut(1); gaiaReply('Zooming out.'); return; }
-
-    /* environment analysis */
-    const wantsWind = /\bwind/.test(t);
-    const wantsTemp = /\btemp|temperature|weather\b/.test(t);
-    const wantsHum  = /humid/.test(t);
-    const wantsPres = /pressure|baromet/.test(t);
-    const wantsAll  = /\bstatus\b|\breport\b|analyse|analyze|analysis|environment|conditions|readout/.test(t);
-
-    if (wantsWind || wantsTemp || wantsHum || wantsPres || wantsAll) {
-      const parts = [];
-
-      if (wantsAll) {
-        parts.push(`temperature ${env.temp.toFixed(1)} degrees Celsius`);
-        parts.push(`wind ${env.wind.toFixed(1)} metres per second at bearing ${Math.round(env.dir)} degrees`);
-        parts.push(`humidity ${Math.round(env.hum)} percent`);
-        parts.push(`pressure ${Math.round(env.pres)} hectopascals`);
-      } else {
-        if (wantsTemp) parts.push(`temperature ${env.temp.toFixed(1)} degrees Celsius`);
-        if (wantsWind) parts.push(`wind ${env.wind.toFixed(1)} metres per second at bearing ${Math.round(env.dir)} degrees`);
-        if (wantsHum)  parts.push(`humidity ${Math.round(env.hum)} percent`);
-        if (wantsPres) parts.push(`pressure ${Math.round(env.pres)} hectopascals`);
+      // Pointer repulsion (creates the "wake" effect)
+      if (pointer.active) {
+        const dx = p.x - pointer.x;
+        const dy = p.y - pointer.y;
+        const d2 = dx * dx + dy * dy;
+        const radius = 140;
+        if (d2 < radius * radius && d2 > 0.01) {
+          const d = Math.sqrt(d2);
+          const force = (radius - d) / radius;
+          p.vx += (dx / d) * force * 0.8;
+          p.vy += (dy / d) * force * 0.8;
+        }
       }
 
-      const verdict = env.wind > 22 ? 'Winds are strong — advise caution, sir.'
-                    : env.wind > 12 ? 'Conditions are moderate.'
-                    : env.wind > 5  ? 'Conditions are calm.'
-                    : 'Air is almost still.';
+      p.x += p.vx * (dt / 16);
+      p.y += p.vy * (dt / 16);
+      p.vx *= 0.97;
+      p.vy *= 0.97;
 
-      gaiaReply('Current conditions: ' + parts.join('; ') + '. ' + verdict);
-      return;
-    }
-
-    /* locate / route */
-    const doRoute = /\b(route|navigate|take me|directions|drive|driving)\b/.test(t);
-
-    const m = t.match(
-      /^(?:please\s+)?(?:can you\s+)?(?:locate|find|where is|where's|show me|search for|search|take me to|navigate to|route to|route|go to|mark|pin)\s+(.+)$/
-    );
-    if (m) { await gaiaLocate(m[1], doRoute); return; }
-
-    if (/^(route|navigate|take me)\b/.test(t)) {
-      await gaiaLocate(t.replace(/^(route|navigate|take me)( to)?\s*/, ''), true);
-      return;
-    }
-
-    /* fallback: assume it's a place name */
-    if (t.split(/\s+/).length <= 6) { await gaiaLocate(t, false); return; }
-
-    gaiaReply('I did not catch a command, sir. Say "help" for options.');
-  }
-
-  async function gaiaLocate(place, doRoute) {
-    place = String(place || '').replace(/[.?!]+$/, '').trim();
-    if (!place) { gaiaReply('Give me a place name, sir.'); return; }
-
-    gaiaSetState('SEARCHING');
-    gaiaAdd('gaia', `Scanning for "${place}"…`, 'dim');
-
-    try {
-      const url = 'https://nominatim.openstreetmap.org/search'
-        + '?q=' + encodeURIComponent(place)
-        + '&format=json&limit=1&addressdetails=1';
-
-      const res  = await fetch(url, { headers: { 'Accept-Language': 'en' } });
-      const data = await res.json();
-
-      if (!data || !data.length) {
-        gaiaReply(`I could not locate "${place}", sir.`);
-        return;
+      // Ephemeral burst particles fade away.
+      if (p.ephemeral) {
+        p.life  -= 0.02 * (dt / 16);
+        p.alpha  = p.life;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
       }
 
-      const item = data[0];
-      const lat  = parseFloat(item.lat);
-      const lon  = parseFloat(item.lon);
+      // Wrap around edges (keeps the field dense without respawning).
+      if (p.x < -20) p.x = w + 20;
+      if (p.x > w + 20) p.x = -20;
+      if (p.y < -20) p.y = h + 20;
+      if (p.y > h + 20) p.y = -20;
+    }
+  }
 
-      if (searchMarker) map.removeLayer(searchMarker);
+  function drawParticles() {
+    // Fade the previous frame slightly — this creates motion trails
+    // while allowing the CSS radial-gradient backdrop to show through
+    // via "destination-out" compositing.
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'source-over';
 
-      const icon = L.divIcon({
-        className: '',
-        html: '<div class="custom-marker"></div>',
-        iconSize: [14, 14],
-        iconAnchor: [7, 7]
-      });
+    // Ripples
+    for (const rp of ripples) {
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = `hsla(200, 100%, 60%, ${rp.alpha})`;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
-      searchMarker = L.marker([lat, lon], { icon })
-        .addTo(map)
-        .bindPopup(
-          '<b>' + item.display_name + '</b><br>' +
-          'LAT ' + lat.toFixed(4) + ' · LON ' + lon.toFixed(4)
-        )
-        .openPopup();
-
-      searchResults.classList.remove('active');
-      searchInput.value = item.display_name;
-
-      if (doRoute) {
-        routeTo(lat, lon);
-      } else {
-        map.flyTo([lat, lon], 11, { duration: 1.8 });
+    // Connection lines between nearby particles (adds depth).
+    const maxDist  = 90;
+    const maxDist2 = maxDist * maxDist;
+    for (let i = 0; i < particles.length; i++) {
+      const a = particles[i];
+      for (let j = i + 1; j < particles.length; j++) {
+        const b = particles[j];
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < maxDist2) {
+          const alpha = (1 - d2 / maxDist2) * 0.15;
+          ctx.strokeStyle = `hsla(200, 100%, 70%, ${alpha})`;
+          ctx.lineWidth = 0.5;
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y);
+          ctx.lineTo(b.x, b.y);
+          ctx.stroke();
+        }
       }
+    }
 
-      const shortName = item.display_name.split(',').slice(0, 2).join(',').trim();
-      gaiaReply(
-        `Located ${shortName}. Latitude ${lat.toFixed(3)}, longitude ${lon.toFixed(3)}.` +
-        (doRoute ? ' Computing route.' : '')
-      );
-    } catch (err) {
-      gaiaReply('Geocoder unreachable, sir. Check the uplink.');
+    // Particle glow + core.
+    for (const p of particles) {
+      const glowSize = p.r * 4;
+      const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, glowSize);
+      grad.addColorStop(0, `hsla(${p.hue}, 100%, 70%, ${p.alpha})`);
+      grad.addColorStop(1, `hsla(${p.hue}, 100%, 70%, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, glowSize, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = `hsla(${p.hue}, 100%, 90%, ${p.alpha})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
-  /* ── panel + UI wiring ── */
+  function loop(now) {
+    const dt = Math.min(32, now - lastFrame);
+    lastFrame = now;
 
-  function openGaia() {
-    gaiaPanel.classList.add('open');
-    setTimeout(() => {
-      if (document.activeElement !== gaiaInput) gaiaInput.focus();
-    }, 200);
+    if (!prefersReducedMotion) updateParticles(dt);
+    drawParticles();
+
+    rafId = requestAnimationFrame(loop);
   }
 
-  function closeGaia() {
-    gaiaPanel.classList.remove('open');
-  }
+  function startParticleField() {
+    if (fieldStarted) return;
+    fieldStarted = true;
 
-  function toggleVoice() {
-    if (!recognition) {
-      gaiaAdd('gaia', 'Voice recognition is not supported in this browser, sir. Use the text input.', 'dim');
-      return;
-    }
-
-    voiceOn = !voiceOn;
-    suppressRestart = false;
-
-    if (voiceOn) {
-      gaiaAdd('gaia', 'Voice channel open. Say "Hey Gaia" to wake me.', 'dim');
-      gaiaMicBtn.classList.add('on');
-      startRecognition();
+    // Ensure the canvas is sized for the current viewport and has an
+    // initial frame drawn — then start the animation loop.
+    resize();
+    if (!prefersReducedMotion) {
+      lastFrame = performance.now();
+      rafId = requestAnimationFrame(loop);
     } else {
-      try { recognition.stop(); } catch (e) { /* ignore */ }
-      gaiaMicBtn.classList.remove('on');
-      gaiaOrb.classList.remove('listening');
-      gaiaSetState('STANDBY');
+      drawParticles(); // one static frame under reduced-motion
     }
+
+    // Pointer input (works for mouse, pen, and touch via PointerEvent)
+    window.addEventListener('pointermove', onPointerMove,  { passive: true });
+    window.addEventListener('pointerdown', onPointerDown,  { passive: true });
+    window.addEventListener('pointerleave', onPointerLeave, { passive: true });
+    window.addEventListener('pointercancel', onPointerLeave, { passive: true });
   }
 
-  gaiaOrb.addEventListener('click', () => {
-    if (gaiaPanel.classList.contains('open')) closeGaia();
-    else openGaia();
+  // Also draw a frame before entry, so the canvas is ready when the
+  // entry overlay fades out and doesn't flash blank.
+  resize();
+  drawParticles();
+
+  // Handle viewport changes after entering.
+  window.addEventListener('resize', () => {
+    if (!entered) return;
+    resize();
+  });
+  document.addEventListener('fullscreenchange', () => {
+    if (entered) setTimeout(resize, 100);
   });
 
-  gaiaClose.addEventListener('click', closeGaia);
-  gaiaMicBtn.addEventListener('click', toggleVoice);
-
-  gaiaForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = gaiaInput.value.trim();
-    if (!v) return;
-    gaiaInput.value = '';
-    runCommand(v, false);
+  // Pause the render loop while the tab is hidden to save battery.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    } else if (entered && !prefersReducedMotion && !rafId) {
+      lastFrame = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
   });
 
-  document.querySelectorAll('#gaiaChips button').forEach((b) => {
-    b.addEventListener('click', () => runCommand(b.dataset.q, false));
-  });
+  /* ── 7. Clock + initial state ──────────────────────────────────── */
 
+  function updateClock() {
+    const d = new Date();
+    timeEl.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()]
+      .map(n => String(n).padStart(2, '0')).join(':');
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // Initial UI state
+  updateOrientationUI();
+  updateFullscreenUI();
+
+  /* Keyboard shortcut: press "F" to toggle fullscreen (desktop nicety). */
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && gaiaPanel.classList.contains('open')) closeGaia();
+    if (e.key === 'f' || e.key === 'F') {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.activeElement && document.activeElement.tagName === 'BUTTON') return;
+      fsToggle.click();
+    }
   });
-
-  /* opening line */
-  gaiaAdd('gaia', 'GAIA online. Say or type "Hey Gaia" to begin.', 'dim');
 
 })();
 </script>
+
 </body>
 </html>
