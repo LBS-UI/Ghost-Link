@@ -1211,6 +1211,129 @@
   }
   .gaia-input-row button:hover { background: rgba(0, 255, 65, .22); }
 
+  /* ═══════════════ LANDSCAPE GATE (rotate prompt) ═══════════════ */
+
+  html.rotate-locked,
+  html.rotate-locked body { overflow: hidden !important; }
+
+  .rotate-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 10050; /* above the boot terminal (10000) */
+    display: none;
+    place-items: center;
+    padding: 24px;
+    background:
+      radial-gradient(circle at 50% 45%, rgba(0, 255, 65, .09), transparent 62%),
+      rgba(0, 5, 2, .975);
+    font-family: var(--font-hud);
+    text-align: center;
+  }
+  .rotate-gate.show { display: grid; }
+
+  .rotate-gate::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: repeating-linear-gradient(0deg,
+      rgba(0, 0, 0, .55) 0 1px,
+      transparent 1px 3px);
+    opacity: .4;
+    mix-blend-mode: multiply;
+  }
+
+  .rotate-card {
+    position: relative;
+    z-index: 2;
+    width: min(360px, 100%);
+    animation: bootLine .35s ease both;
+  }
+
+  .rotate-icon {
+    color: var(--acc);
+    margin-bottom: 18px;
+    filter: drop-shadow(0 0 14px rgba(0, 255, 65, .6));
+  }
+  .rotate-icon svg {
+    width: 66px;
+    height: 66px;
+    display: inline-block;
+    animation: rotateNudge 2.6s ease-in-out infinite;
+  }
+  @keyframes rotateNudge {
+    0%, 18%   { transform: rotate(0deg); }
+    46%, 68%  { transform: rotate(-90deg); }
+    96%, 100% { transform: rotate(0deg); }
+  }
+
+  .rotate-title {
+    font-family: var(--font-title);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: .26em;
+    color: var(--acc);
+    text-shadow: 0 0 18px rgba(0, 255, 65, .85);
+  }
+
+  .rotate-sub {
+    margin-top: 12px;
+    font-size: 10px;
+    line-height: 2;
+    letter-spacing: .18em;
+    color: var(--dim);
+  }
+
+  .rotate-btn {
+    display: inline-block;
+    margin-top: 26px;
+    padding: 13px 24px;
+    font-family: var(--font-title);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .22em;
+    color: #00200a;
+    background: var(--acc);
+    border: 1px solid var(--acc);
+    cursor: pointer;
+    box-shadow: 0 0 26px rgba(0, 255, 65, .6);
+    transition: box-shadow .2s ease, transform .1s ease, background .2s ease;
+  }
+  .rotate-btn:hover  { box-shadow: 0 0 40px rgba(0, 255, 65, .95); }
+  .rotate-btn:active { transform: scale(.96); }
+
+  .rotate-btn.manual {
+    background: transparent;
+    color: var(--amber);
+    border-color: rgba(255, 204, 0, .5);
+    box-shadow: none;
+  }
+  .rotate-btn.manual:hover { background: rgba(255, 204, 0, .12); }
+
+  .rotate-btn.nudge { animation: gateNudge .42s ease; }
+  @keyframes gateNudge {
+    0%, 100% { transform: translateX(0); }
+    25%      { transform: translateX(-6px); }
+    75%      { transform: translateX(6px); }
+  }
+
+  .rotate-skip {
+    display: block;
+    margin: 16px auto 0;
+    background: none;
+    border: 0;
+    padding: 4px 6px;
+    color: rgba(0, 255, 65, .45);
+    font-family: var(--font-hud);
+    font-size: 9px;
+    letter-spacing: .2em;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: color .15s ease;
+  }
+  .rotate-skip:hover { color: rgba(0, 255, 65, .85); }
+
   /* ═══════════════ RESPONSIVE ═══════════════ */
 
   @media (max-width: 980px) {
@@ -1465,9 +1588,111 @@
     .gl-device-status { gap: 1px; }
     .gl-ds-item { padding: 5px 7px; gap: 5px; }
   }
+
+  /* ============================================================
+     LANDSCAPE PHONE LAYOUT
+     Applied when the viewport is wide but short (i.e. a phone
+     that has been rotated). Overrides the stacked mobile layout
+     so the HUD keeps its side-by-side command-deck structure.
+     ============================================================ */
+
+  @media (orientation: landscape) and (max-height: 560px) {
+    html, body { overflow: hidden; }
+
+    .app {
+      height: 100vh;
+      min-height: 0;
+      padding: 8px;
+      gap: 8px;
+    }
+
+    main { grid-template-columns: minmax(0, 1fr) 232px; gap: 8px; }
+    .map-panel { min-height: 0; }
+    .side { grid-template-rows: auto auto; gap: 8px; }
+
+    .topbar { padding: 7px 12px; }
+    .brand { gap: 10px; }
+    .brand h1 { font-size: 11px; letter-spacing: .22em; }
+    .brand p { display: none; }
+    .logo { width: 18px; height: 18px; }
+    .logo::after { inset: 5px; }
+    .status-row { gap: 6px 14px; font-size: 9.5px; }
+
+    .panel-head { padding: 6px 10px; }
+    .title { font-size: 9px; letter-spacing: .18em; }
+    .meta { font-size: 9px; }
+
+    .compass { padding: 6px 8px 8px; }
+    .compass svg { max-width: 118px; }
+
+    .stat { padding: 6px 9px 8px; }
+    .stat-label { font-size: 8px; letter-spacing: .16em; margin-bottom: 2px; }
+    .stat-value { font-size: 15px; }
+    .stat-value em { font-size: 8.5px; }
+    .bar { margin-top: 6px; }
+
+    .map-readout { font-size: 9.5px; bottom: 8px; left: 10px; line-height: 1.5; }
+    .map-readout .dim { display: none; }
+
+    .search-container { top: 10px; left: 10px; right: 48px; }
+    .search-box { height: 34px; }
+    .search-box input { font-size: 12px; }
+    .search-results { top: 48px; left: 10px; right: 48px; max-height: 150px; }
+
+    .map-actions { bottom: 44px; right: 10px; gap: 6px; }
+    .map-btn { width: 34px; height: 34px; font-size: 16px; }
+    .route-info { bottom: 44px; font-size: 10px; padding: 6px 10px; }
+    .route-info.show ~ .map-actions { bottom: 82px; }
+
+    /* boot terminal — allow scrolling in short viewports */
+    .boot { padding: 10px; place-items: start center; overflow-y: auto; }
+    .boot-frame { padding: 14px 20px 18px; }
+    .boot-top { padding-bottom: 10px; margin-bottom: 12px; }
+    .boot-logo { width: 22px; height: 22px; }
+    .boot-logo::after { inset: 6px; }
+    .boot-brand { font-size: 11px; letter-spacing: .22em; }
+    .boot-sub { font-size: 8.5px; letter-spacing: .18em; }
+    .boot-log { min-height: 84px; font-size: 11px; line-height: 1.7; }
+    .boot-progress { margin-top: 12px; }
+    .boot-status { margin-top: 8px; font-size: 9px; }
+
+    .auth { margin-top: 12px; padding-top: 12px; }
+    .auth-title { font-size: 11px; }
+    .auth-sub { font-size: 9px; }
+    .code-wrap { margin-top: 12px; }
+    .code-boxes { gap: 8px; }
+    .code-boxes span { width: 40px; height: 50px; font-size: 18px; }
+    .auth-msg { margin-top: 10px; font-size: 9.5px; }
+    .keypad { width: 196px; gap: 6px; margin-top: 12px; }
+    .keypad button { padding: 7px 0; font-size: 12px; }
+
+    #deviceStatus .gl-ds-weather { display: none; }
+
+    .gaia-panel { bottom: 64px; max-height: 74vh; }
+    .gaia-orb { bottom: 10px; width: 46px; height: 46px; font-size: 16px; }
+  }
 </style>
 </head>
 <body>
+
+<!-- ══════════ LANDSCAPE GATE ══════════ -->
+<div class="rotate-gate" id="rotateGate" role="dialog" aria-label="Rotate device">
+  <div class="rotate-card">
+    <div class="rotate-icon" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none" stroke="currentColor"
+           stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="20" y="6" width="24" height="52" rx="5"/>
+        <line x1="28" y1="51" x2="36" y2="51"/>
+      </svg>
+    </div>
+    <div class="rotate-title">LANDSCAPE MODE REQUIRED</div>
+    <div class="rotate-sub">
+      ROTATE YOUR DEVICE — THIS TERMINAL<br>IS OPTIMISED FOR LANDSCAPE
+    </div>
+    <button class="rotate-btn" id="rotateEnter" type="button">ENTER LANDSCAPE MODE</button>
+    <button class="rotate-skip" id="rotateSkip" type="button">CONTINUE IN PORTRAIT</button>
+  </div>
+</div>
 
 <!-- ══════════ BOOT / CRT TERMINAL GATE ══════════ -->
 <div class="boot" id="bootScreen">
@@ -2097,6 +2322,106 @@
 <!-- ══════════ MOUNT DEVICE STATUS ══════════ -->
 <script>
   var ds = GhostLinkDeviceStatus.mount('#deviceStatus');
+</script>
+
+<!-- ══════════ LANDSCAPE GATE ══════════ -->
+<script>
+(function () {
+  'use strict';
+
+  var gate     = document.getElementById('rotateGate');
+  var enterBtn = document.getElementById('rotateEnter');
+  var skipBtn  = document.getElementById('rotateSkip');
+  if (!gate) return;
+
+  var portraitQuery = window.matchMedia('(orientation: portrait) and (max-width: 980px)');
+  var skipped = false;
+
+  function isTouchDevice() {
+    return (navigator.maxTouchPoints || 0) > 0 ||
+           window.matchMedia('(pointer: coarse)').matches;
+  }
+
+  function needsRotation() {
+    return isTouchDevice() && portraitQuery.matches;
+  }
+
+  function showGate() {
+    if (skipped) return;
+    gate.classList.add('show');
+    document.documentElement.classList.add('rotate-locked');
+  }
+
+  function hideGate() {
+    gate.classList.remove('show');
+    document.documentElement.classList.remove('rotate-locked');
+  }
+
+  function update() {
+    if (needsRotation()) showGate();
+    else hideGate();
+  }
+
+  /* Fullscreen + orientation lock are the only reliable way to force
+     landscape; both require a user gesture, hence the explicit button. */
+  var canLock = !!(screen.orientation && screen.orientation.lock);
+  if (!canLock) {
+    enterBtn.textContent = 'ROTATE DEVICE MANUALLY';
+    enterBtn.classList.add('manual');
+  }
+
+  enterBtn.addEventListener('click', function () {
+    if (!canLock) {
+      enterBtn.classList.remove('nudge');
+      void enterBtn.offsetWidth; /* restart the animation */
+      enterBtn.classList.add('nudge');
+      return;
+    }
+
+    var root = document.documentElement;
+
+    function lock() {
+      try {
+        var p = screen.orientation.lock('landscape');
+        if (p && p.catch) p.catch(function () {});
+      } catch (e) { /* ignore */ }
+    }
+
+    try {
+      if (root.requestFullscreen) {
+        var pr = root.requestFullscreen();
+        if (pr && pr.then) pr.then(lock, lock);
+        else lock();
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+        lock();
+      } else {
+        lock();
+      }
+    } catch (e) { lock(); }
+
+    setTimeout(update, 600);
+  });
+
+  skipBtn.addEventListener('click', function () {
+    skipped = true;
+    hideGate();
+  });
+
+  if (portraitQuery.addEventListener) {
+    portraitQuery.addEventListener('change', update);
+  } else if (portraitQuery.addListener) {
+    portraitQuery.addListener(update);
+  }
+
+  window.addEventListener('orientationchange', function () {
+    setTimeout(update, 180);
+  });
+  window.addEventListener('resize', update);
+  window.addEventListener('load', update);
+
+  update();
+})();
 </script>
 
 <!-- ══════════ MAIN APP ══════════ -->
