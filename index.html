@@ -253,6 +253,7 @@
     overflow: hidden;
     display: grid;
     place-items: center;
+    transition: opacity .3s ease;
   }
   .radar-arm {
     width: 160vmax;
@@ -427,15 +428,20 @@
   }
   .route-info .ri-clear:hover { background: rgba(255, 204, 0, .12); }
 
-  /* lift the locate button out of the route bar's way */
-  .route-info.show ~ .locate-btn { bottom: 100px; }
-
-  /* ── locate button ── */
-  .locate-btn {
+  /* ── map action buttons (relocate + locate) ── */
+  .map-actions {
     position: absolute;
     right: 14px;
     bottom: 54px;
     z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: bottom .2s ease;
+  }
+  .route-info.show ~ .map-actions { bottom: 100px; }
+
+  .map-btn {
     width: 38px;
     height: 38px;
     display: grid;
@@ -446,15 +452,33 @@
     font-size: 18px;
     cursor: pointer;
     box-shadow: 0 0 18px rgba(0, 255, 65, .25);
-    transition: background .15s ease, box-shadow .15s ease, bottom .2s ease;
+    transition: background .15s ease, box-shadow .15s ease, transform .1s ease;
+    font-family: var(--font-hud);
+    padding: 0;
   }
-  .locate-btn:hover { background: rgba(0, 255, 65, .16); box-shadow: 0 0 26px rgba(0, 255, 65, .5); }
-  .locate-btn.active {
+  .map-btn:hover  { background: rgba(0, 255, 65, .16); box-shadow: 0 0 26px rgba(0, 255, 65, .5); }
+  .map-btn:active { transform: scale(.94); }
+  .map-btn.spinning { animation: spin 1.5s linear infinite; }
+
+  .map-btn.locate-btn.active {
     background: var(--acc);
     color: #00200a;
     box-shadow: 0 0 30px rgba(0, 255, 65, .8);
   }
-  .locate-btn.spinning { animation: spin 1.5s linear infinite; }
+
+  .relocate-btn {
+    color: var(--amber);
+    border-color: rgba(255, 204, 0, .45);
+    box-shadow: 0 0 18px rgba(255, 204, 0, .2);
+  }
+  .relocate-btn:hover { background: rgba(255, 204, 0, .16); box-shadow: 0 0 26px rgba(255, 204, 0, .5); }
+  .relocate-btn.spinning { animation: spin 1.1s linear infinite; }
+  .relocate-btn.active {
+    background: var(--amber);
+    color: #200f00;
+    box-shadow: 0 0 30px rgba(255, 204, 0, .85);
+  }
+  .relocate-btn svg { display: block; }
 
   /* ═══════════════ DIGITAL COMPASS ═══════════════ */
 
@@ -952,6 +976,241 @@
   .leaflet-popup-tip { background: rgba(0, 10, 4, .96); border: 1px solid rgba(0, 255, 65, .45); }
   .leaflet-popup-content { font-family: var(--font-hud); font-size: 11.5px; }
 
+  /* ═══════════════ BASE LAYER TOGGLE ═══════════════ */
+
+  .layer-toggle { display: flex; gap: 5px; }
+
+  .lt-btn {
+    font-family: var(--font-hud);
+    font-size: 9px;
+    letter-spacing: .16em;
+    color: var(--dim);
+    background: rgba(0, 255, 65, .04);
+    border: 1px solid rgba(0, 255, 65, .22);
+    padding: 3px 8px;
+    cursor: pointer;
+    transition: color .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .lt-btn:hover { color: var(--acc); border-color: rgba(0, 255, 65, .55); }
+  .lt-btn.active {
+    color: #00200a;
+    background: var(--acc);
+    border-color: var(--acc);
+    box-shadow: 0 0 16px rgba(0, 255, 65, .65);
+  }
+
+  /* satellite imagery tint so the HUD stays readable */
+  #map.sat-mode .leaflet-tile-pane {
+    filter: saturate(.85) brightness(.88) contrast(1.06);
+  }
+
+  /* ═══════════════ GAIA — AI ASSISTANT ═══════════════ */
+
+  .gaia-orb {
+    position: fixed;
+    left: 50%;
+    bottom: 16px;
+    transform: translateX(-50%);
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 40%, rgba(0, 255, 65, .30), rgba(0, 20, 8, .96));
+    border: 1px solid rgba(0, 255, 65, .6);
+    color: var(--acc);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 600;
+    box-shadow: 0 0 24px rgba(0, 255, 65, .45), inset 0 0 18px rgba(0, 255, 65, .2);
+    transition: transform .15s ease, box-shadow .2s ease, color .2s ease, border-color .2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .gaia-orb:hover { transform: translateX(-50%) scale(1.06); box-shadow: 0 0 38px rgba(0, 255, 65, .75); }
+  .gaia-orb:active { transform: translateX(-50%) scale(.96); }
+
+  .gaia-orb::before {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 255, 65, .35);
+    animation: livePing 2.6s ease-out infinite;
+    pointer-events: none;
+  }
+
+  .gaia-orb.listening {
+    border-color: var(--amber);
+    color: var(--amber);
+    box-shadow: 0 0 34px rgba(255, 204, 0, .7), inset 0 0 18px rgba(255, 204, 0, .2);
+  }
+  .gaia-orb.listening::before { border-color: rgba(255, 204, 0, .5); }
+
+  .gaia-panel {
+    position: fixed;
+    left: 50%;
+    bottom: 82px;
+    transform: translateX(-50%) translateY(12px);
+    width: min(400px, calc(100vw - 20px));
+    max-height: min(62vh, 520px);
+    display: flex;
+    flex-direction: column;
+    background: rgba(0, 10, 4, .96);
+    border: 1px solid rgba(0, 255, 65, .42);
+    box-shadow: 0 0 40px rgba(0, 0, 0, .8), 0 0 30px rgba(0, 255, 65, .16);
+    backdrop-filter: blur(6px);
+    z-index: 601;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .22s ease, transform .22s ease, visibility .22s;
+  }
+  .gaia-panel.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .gaia-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(0, 255, 65, .18);
+    background: linear-gradient(90deg, rgba(0, 255, 65, .1), transparent 70%);
+    flex: 0 0 auto;
+  }
+  .gaia-id { display: flex; align-items: center; gap: 10px; }
+  .gaia-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 10px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  .gaia-title {
+    font-family: var(--font-title);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .28em;
+    color: var(--acc);
+    text-shadow: 0 0 12px rgba(0, 255, 65, .8);
+  }
+  .gaia-sub { font-size: 9px; letter-spacing: .2em; color: var(--dim); margin-top: 2px; }
+
+  .gaia-head-actions { display: flex; gap: 6px; }
+  .gaia-mini {
+    width: 26px; height: 26px;
+    display: grid;
+    place-items: center;
+    background: transparent;
+    border: 1px solid rgba(0, 255, 65, .3);
+    color: var(--acc);
+    font-size: 11px;
+    cursor: pointer;
+    transition: background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .gaia-mini:hover { background: rgba(0, 255, 65, .15); }
+  .gaia-mini.on {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #201000;
+  }
+
+  .gaia-log {
+    flex: 1 1 auto;
+    min-height: 140px;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    font-size: 12px;
+    line-height: 1.5;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 255, 65, .35) transparent;
+  }
+  .gaia-log::-webkit-scrollbar { width: 6px; }
+  .gaia-log::-webkit-scrollbar-thumb { background: rgba(0, 255, 65, .3); }
+
+  .gaia-msg {
+    max-width: 88%;
+    padding: 7px 10px;
+    border-left: 2px solid var(--acc);
+    background: rgba(0, 255, 65, .06);
+    color: #ccffd8;
+    letter-spacing: .02em;
+    animation: bootLine .22s ease both;
+  }
+  .gaia-msg.user {
+    align-self: flex-end;
+    text-align: right;
+    border-left: 0;
+    border-right: 2px solid var(--amber);
+    background: rgba(255, 204, 0, .07);
+    color: #ffe9a8;
+  }
+  .gaia-msg.dim { opacity: .72; font-size: 11px; }
+
+  .gaia-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 12px 10px;
+    flex: 0 0 auto;
+  }
+  .gaia-chips button {
+    font-family: var(--font-hud);
+    font-size: 9px;
+    letter-spacing: .14em;
+    color: var(--acc);
+    background: rgba(0, 255, 65, .06);
+    border: 1px solid rgba(0, 255, 65, .3);
+    padding: 4px 8px;
+    cursor: pointer;
+    transition: background .15s ease, box-shadow .15s ease;
+  }
+  .gaia-chips button:hover { background: rgba(0, 255, 65, .18); box-shadow: 0 0 14px rgba(0, 255, 65, .35); }
+
+  .gaia-input-row {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid rgba(0, 255, 65, .16);
+    flex: 0 0 auto;
+  }
+  .gaia-input-row input {
+    flex: 1;
+    min-width: 0;
+    background: rgba(0, 255, 65, .04);
+    border: 1px solid rgba(0, 255, 65, .28);
+    color: #d9ffe4;
+    font-family: var(--font-hud);
+    font-size: 12px;
+    letter-spacing: .04em;
+    padding: 9px 10px;
+    outline: none;
+  }
+  .gaia-input-row input::placeholder { color: rgba(0, 255, 65, .4); }
+  .gaia-input-row input:focus {
+    border-color: rgba(0, 255, 65, .7);
+    box-shadow: 0 0 16px rgba(0, 255, 65, .2);
+  }
+  .gaia-input-row button {
+    width: 38px;
+    flex: 0 0 auto;
+    background: rgba(0, 255, 65, .1);
+    border: 1px solid rgba(0, 255, 65, .4);
+    color: var(--acc);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background .15s ease;
+  }
+  .gaia-input-row button:hover { background: rgba(0, 255, 65, .22); }
+
   /* ═══════════════ RESPONSIVE ═══════════════ */
 
   @media (max-width: 980px) {
@@ -983,8 +1242,11 @@
     .keypad { width: 200px; }
 
     .route-info { bottom: 64px; font-size: 10px; }
-    .locate-btn { bottom: 64px; }
-    .route-info.show ~ .locate-btn { bottom: 110px; }
+    .map-actions { bottom: 64px; }
+    .route-info.show ~ .map-actions { bottom: 110px; }
+
+    .gaia-orb { bottom: 12px; width: 48px; height: 48px; font-size: 17px; }
+    .gaia-panel { bottom: 72px; max-height: 66vh; }
   }
 
   @media (max-width: 480px) {
@@ -1025,8 +1287,6 @@
     -webkit-user-select: none;
   }
 
-  /* items ------------------------------------------------------ */
-
   .gl-ds-item {
     position: relative;
     display: inline-flex;
@@ -1049,8 +1309,6 @@
     background: var(--gl-border);
   }
 
-  /* battery ---------------------------------------------------- */
-
   .gl-ds-battery {
     cursor: pointer;
     border: 0;
@@ -1060,17 +1318,9 @@
   }
 
   .gl-ds-battery:hover { background: rgba(57, 255, 158, .08); }
-  .gl-ds-battery:focus-visible {
-    outline: 1px solid var(--gl-accent);
-    outline-offset: 2px;
-  }
+  .gl-ds-battery:focus-visible { outline: 1px solid var(--gl-accent); outline-offset: 2px; }
 
-  .gl-batt {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
-  }
+  .gl-batt { position: relative; display: inline-flex; align-items: center; gap: 2px; }
 
   .gl-batt-body {
     position: relative;
@@ -1089,8 +1339,7 @@
     width: 0%;
     border-radius: 1px;
     background: currentColor;
-    transition: width .8s cubic-bezier(.3, .8, .4, 1),
-                background-color .4s ease;
+    transition: width .8s cubic-bezier(.3, .8, .4, 1), background-color .4s ease;
   }
 
   .gl-batt-cap {
@@ -1121,20 +1370,10 @@
   .gl-ds-battery.is-low { color: var(--gl-danger); }
   .gl-ds-battery.is-low .gl-batt { animation: gl-batt-pulse 1.6s ease-in-out infinite; }
 
-  .gl-batt-pct {
-    font-variant-numeric: tabular-nums;
-    min-width: 3ch;
-  }
+  .gl-batt-pct { font-variant-numeric: tabular-nums; min-width: 3ch; }
 
-  @keyframes gl-batt-pulse {
-    0%, 100% { opacity: 1; }
-    50%      { opacity: .55; }
-  }
-  @keyframes gl-batt-flow {
-    to { background-position: -200% 0; }
-  }
-
-  /* signal ----------------------------------------------------- */
+  @keyframes gl-batt-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+  @keyframes gl-batt-flow  { to { background-position: -200% 0; } }
 
   .gl-ds-signal { color: var(--gl-fg); }
 
@@ -1179,49 +1418,14 @@
 
   .gl-ds-signal.is-down .gl-sig::after { transform: rotate(-35deg) scaleX(1); }
 
-  /* clock ------------------------------------------------------ */
-
-  .gl-ds-clock {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-  }
-
-  .gl-ds-time {
-    font-size: 13px;
-    letter-spacing: .08em;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .gl-ds-date {
-    font-size: 9.5px;
-    letter-spacing: .14em;
-    color: var(--gl-dim);
-    text-transform: uppercase;
-  }
-
-  /* weather ---------------------------------------------------- */
+  .gl-ds-clock { flex-direction: column; align-items: flex-start; gap: 1px; }
+  .gl-ds-time  { font-size: 13px; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+  .gl-ds-date  { font-size: 9.5px; letter-spacing: .14em; color: var(--gl-dim); text-transform: uppercase; }
 
   .gl-ds-weather { max-width: 210px; }
-
-  .gl-wx-icon {
-    font-size: 15px;
-    line-height: 1;
-    filter: saturate(1.2);
-  }
-
-  .gl-wx-main {
-    display: flex;
-    flex-direction: column;
-    gap: 1px;
-    min-width: 0;
-  }
-
-  .gl-wx-temp {
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-
+  .gl-wx-icon    { font-size: 15px; line-height: 1; filter: saturate(1.2); }
+  .gl-wx-main    { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .gl-wx-temp    { font-size: 13px; font-variant-numeric: tabular-nums; }
   .gl-wx-meta {
     font-size: 9.5px;
     letter-spacing: .06em;
@@ -1231,8 +1435,6 @@
     text-overflow: ellipsis;
     max-width: 140px;
   }
-
-  /* SIMULATED labels ------------------------------------------ */
 
   .gl-ds-sim {
     font-style: normal;
@@ -1245,10 +1447,7 @@
     white-space: nowrap;
     opacity: .9;
   }
-
   .gl-ds-sim.is-sim { color: var(--gl-warn); }
-
-  /* reduced motion -------------------------------------------- */
 
   @media (prefers-reduced-motion: reduce) {
     .gl-device-status *,
@@ -1259,8 +1458,6 @@
       transition-duration: .001ms !important;
     }
   }
-
-  /* mobile ---------------------------------------------------- */
 
   @media (max-width: 620px) {
     .gl-ds-date { display: none; }
@@ -1360,7 +1557,10 @@
     <section class="panel map-panel">
       <div class="panel-head">
         <span class="title">World Map</span>
-        <span class="vec-tag">VECTOR · NO TILES</span>
+        <div class="layer-toggle" id="layerToggle">
+          <button type="button" class="lt-btn active" data-layer="vector">VECTOR</button>
+          <button type="button" class="lt-btn" data-layer="satellite">SATELLITE</button>
+        </div>
       </div>
 
       <div class="map-wrap" id="mapWrap">
@@ -1383,8 +1583,31 @@
           <button class="ri-clear" id="riClear">CLEAR</button>
         </div>
 
-        <!-- live locate button -->
-        <button class="locate-btn" id="locateBtn" title="Live tracking">◎</button>
+        <!-- floating map action buttons -->
+        <div class="map-actions">
+          <button
+            class="map-btn relocate-btn"
+            id="relocateBtn"
+            type="button"
+            aria-label="Auto-relocate to my position"
+            title="Auto-relocate to my position (R)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+                 stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+              <circle cx="12" cy="12" r="5.5"/>
+              <line x1="12" y1="2.5" x2="12" y2="6.5"/>
+              <line x1="12" y1="17.5" x2="12" y2="21.5"/>
+              <line x1="2.5" y1="12" x2="6.5" y2="12"/>
+              <line x1="17.5" y1="12" x2="21.5" y2="12"/>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+          <button
+            class="map-btn locate-btn"
+            id="locateBtn"
+            type="button"
+            aria-label="Toggle live tracking"
+            title="Live tracking (continuous)">◎</button>
+        </div>
 
         <div class="map-readout">
           <div id="coordLine">LAT 00.000° · LON 00.000°</div>
@@ -1449,6 +1672,40 @@
 
     </aside>
   </main>
+</div>
+
+<!-- ══════════ GAIA — AI ASSISTANT ══════════ -->
+<button class="gaia-orb" id="gaiaOrb" type="button" aria-label="Open GAIA assistant" title="GAIA · say or type &quot;Hey Gaia&quot;">◈</button>
+
+<div class="gaia-panel" id="gaiaPanel" role="dialog" aria-label="GAIA assistant">
+  <div class="gaia-head">
+    <div class="gaia-id">
+      <span class="gaia-dot"></span>
+      <div>
+        <div class="gaia-title">GAIA</div>
+        <div class="gaia-sub" id="gaiaState">STANDBY</div>
+      </div>
+    </div>
+    <div class="gaia-head-actions">
+      <button class="gaia-mini" id="gaiaMic" type="button" title="Toggle voice (say &quot;Hey Gaia&quot;)">🎙</button>
+      <button class="gaia-mini" id="gaiaClose" type="button" title="Close">✕</button>
+    </div>
+  </div>
+
+  <div class="gaia-log" id="gaiaLog" aria-live="polite"></div>
+
+  <div class="gaia-chips" id="gaiaChips">
+    <button type="button" data-q="locate Paris">LOCATE</button>
+    <button type="button" data-q="analyse the wind">WIND</button>
+    <button type="button" data-q="analyse the temperature">TEMP</button>
+    <button type="button" data-q="status report">STATUS</button>
+    <button type="button" data-q="switch to satellite">SATELLITE</button>
+  </div>
+
+  <form class="gaia-input-row" id="gaiaForm">
+    <input id="gaiaInput" type="text" placeholder="ASK GAIA OR SAY 'HEY GAIA'..." autocomplete="off" spellcheck="false">
+    <button type="submit" aria-label="Send">➤</button>
+  </form>
 </div>
 
 <!-- optional config override, read at module load -->
@@ -1532,7 +1789,6 @@
     var self = this;
     var root = el('div', 'gl-device-status');
 
-    /* battery */
     var batt = el('button', 'gl-ds-item gl-ds-battery');
     batt.type = 'button';
 
@@ -1559,7 +1815,6 @@
     batt.addEventListener('click', function () { self.toggleCharging(); });
     this.$battery = batt;
 
-    /* signal */
     var sig = el('span', 'gl-ds-item gl-ds-signal');
     var sigWrap = el('span', 'gl-sig');
     this.$sigBars = [];
@@ -1571,14 +1826,12 @@
     sig.appendChild(sigWrap);
     this.$signal = sig;
 
-    /* clock */
     var clock = el('span', 'gl-ds-item gl-ds-clock');
     this.$time = el('span', 'gl-ds-time', '--:--:--');
     this.$date = el('span', 'gl-ds-date', '---');
     clock.appendChild(this.$time);
     clock.appendChild(this.$date);
 
-    /* weather */
     var wx = el('span', 'gl-ds-item gl-ds-weather');
     this.$wxIcon = el('span', 'gl-wx-icon', '•');
     var wxMain = el('span', 'gl-wx-main');
@@ -1873,10 +2126,12 @@
     { tag: 'OK',   text: 'KERNEL INITIALIZATION' },
     { tag: 'OK',   text: 'MEMORY CHECK 32.0 TB' },
     { tag: 'OK',   text: 'VECTOR CHART LOAD' },
+    { tag: 'OK',   text: 'SATELLITE UPLINK STANDBY' },
     { tag: 'OK',   text: 'COMPASS CALIBRATION' },
     { tag: 'OK',   text: 'GPS MODULE ONLINE' },
     { tag: 'OK',   text: 'ROUTING ENGINE READY' },
     { tag: 'OK',   text: 'GEOCODER UPLINK' },
+    { tag: 'OK',   text: 'GAIA NEURAL CORE' },
     { tag: 'OK',   text: 'ENCRYPTION LAYER' },
     { tag: 'OK',   text: 'SECTOR 7G HANDSHAKE' },
     { tag: 'OK',   text: 'TACTICAL MAP RENDER' },
@@ -2136,13 +2391,13 @@
   tickClock();
   setInterval(tickClock, 1000);
 
-  /* ══════════════ 2. MAP (VECTOR ONLY) ══════════════ */
+  /* ══════════════ 2. MAP (VECTOR + SATELLITE) ══════════════ */
 
   const map = L.map('map', {
     center: [20, 0],
     zoom: 2,
     minZoom: 2,
-    maxZoom: 14,
+    maxZoom: 18,
     zoomControl: false,
     attributionControl: false,
     worldCopyJump: true
@@ -2163,6 +2418,57 @@
   map.on('move', updateCoords);
   updateCoords();
 
+  /* ── base layers: dark-green vector (default) + satellite ── */
+
+  let vectorGroup = L.layerGroup();
+  let satelliteGroup = null;
+  let baseLayerKind = 'vector';
+
+  function buildSatelliteGroup() {
+    if (satelliteGroup) return satelliteGroup;
+
+    const imagery = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, maxNativeZoom: 18, attribution: 'Esri World Imagery' }
+    );
+
+    const labels = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, maxNativeZoom: 18 }
+    );
+
+    satelliteGroup = L.layerGroup([imagery, labels]);
+    return satelliteGroup;
+  }
+
+  function setBaseLayer(kind) {
+    baseLayerKind = (kind === 'satellite') ? 'satellite' : 'vector';
+    const container = map.getContainer();
+
+    if (baseLayerKind === 'satellite') {
+      if (map.hasLayer(vectorGroup)) map.removeLayer(vectorGroup);
+      buildSatelliteGroup().addTo(map);
+      container.classList.add('sat-mode');
+      sourceLine.textContent = 'SATELLITE · ESRI WORLD IMAGERY · SCROLL TO ZOOM';
+    } else {
+      if (satelliteGroup && map.hasLayer(satelliteGroup)) map.removeLayer(satelliteGroup);
+      vectorGroup.addTo(map);
+      container.classList.remove('sat-mode');
+      sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
+    }
+
+    document.querySelectorAll('.lt-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.layer === baseLayerKind);
+    });
+
+    const sweep = document.querySelector('.radar-sweep');
+    if (sweep) sweep.style.opacity = baseLayerKind === 'satellite' ? '0.35' : '1';
+  }
+
+  document.querySelectorAll('.lt-btn').forEach((b) => {
+    b.addEventListener('click', () => setBaseLayer(b.dataset.layer));
+  });
+
   function initVectorMap() {
     const pane = map.getPane('vecPane') || map.createPane('vecPane');
     pane.style.zIndex = 350;
@@ -2175,14 +2481,16 @@
     };
 
     for (let lon = -180; lon <= 180; lon += 30) {
-      L.polyline([[-85, lon], [85, lon]], graticuleStyle).addTo(map);
+      L.polyline([[-85, lon], [85, lon]], graticuleStyle).addTo(vectorGroup);
     }
 
     for (let lat = -60; lat <= 60; lat += 30) {
       const s = Object.assign({}, graticuleStyle,
         lat === 0 ? { color: 'rgba(0, 255, 65, .5)', weight: 1.4 } : {});
-      L.polyline([[lat, -180], [lat, 180]], s).addTo(map);
+      L.polyline([[lat, -180], [lat, 180]], s).addTo(vectorGroup);
     }
+
+    vectorGroup.addTo(map);
 
     fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')
       .then((r) => {
@@ -2200,9 +2508,11 @@
             fillColor: 'rgba(0, 255, 65, .08)',
             fillOpacity: 1
           }
-        }).addTo(map);
+        }).addTo(vectorGroup);
 
-        sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
+        if (baseLayerKind === 'vector') {
+          sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
+        }
       })
       .catch(() => {
         sourceLine.textContent = 'VECTOR DATA UNAVAILABLE · GRATICULE ONLY';
@@ -2226,6 +2536,32 @@
     iconSize: [18, 18],
     iconAnchor: [9, 9]
   });
+
+  function applyLivePosition(lat, lng, accuracy) {
+    if (!liveMarker) {
+      liveMarker = L.marker([lat, lng], {
+        icon: LIVE_ICON,
+        interactive: false,
+        zIndexOffset: 1000
+      }).addTo(map);
+    } else {
+      liveMarker.setLatLng([lat, lng]);
+    }
+
+    if (!liveCircle) {
+      liveCircle = L.circle([lat, lng], {
+        radius: accuracy,
+        color: 'rgba(0, 255, 65, .55)',
+        weight: 1,
+        fillColor: 'rgba(0, 255, 65, .10)',
+        fillOpacity: 1,
+        interactive: false
+      }).addTo(map);
+    } else {
+      liveCircle.setLatLng([lat, lng]);
+      liveCircle.setRadius(accuracy);
+    }
+  }
 
   function startLiveTracking() {
     if (!navigator.geolocation) {
@@ -2270,29 +2606,7 @@
     locateBtn.classList.add('active');
     liveActive = true;
 
-    if (!liveMarker) {
-      liveMarker = L.marker([lat, lng], {
-        icon: LIVE_ICON,
-        interactive: false,
-        zIndexOffset: 1000
-      }).addTo(map);
-    } else {
-      liveMarker.setLatLng([lat, lng]);
-    }
-
-    if (!liveCircle) {
-      liveCircle = L.circle([lat, lng], {
-        radius: accuracy,
-        color: 'rgba(0, 255, 65, .55)',
-        weight: 1,
-        fillColor: 'rgba(0, 255, 65, .10)',
-        fillOpacity: 1,
-        interactive: false
-      }).addTo(map);
-    } else {
-      liveCircle.setLatLng([lat, lng]);
-      liveCircle.setRadius(accuracy);
-    }
+    applyLivePosition(lat, lng, accuracy);
 
     sourceLine.textContent =
       `LIVE · ACCURACY ±${Math.round(accuracy)} m · ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
@@ -2320,6 +2634,69 @@
       startLiveTracking();
     }
   });
+
+  /* ══════════════ 3b. AUTO-RELOCATE ══════════════ */
+
+  const relocateBtn = $('#relocateBtn');
+  let relocating = false;
+
+  function relocateToMe() {
+    if (relocating) return;
+
+    /* Already tracking? Just recenter to the last fix — instant, no API call. */
+    if (liveActive && lastKnownPosition) {
+      map.flyTo([lastKnownPosition.lat, lastKnownPosition.lng], 14, { duration: 1.2 });
+      sourceLine.textContent =
+        `RECENTERED · ${lastKnownPosition.lat.toFixed(4)}, ${lastKnownPosition.lng.toFixed(4)}`;
+      relocateBtn.classList.add('active');
+      setTimeout(() => relocateBtn.classList.remove('active'), 900);
+      return;
+    }
+
+    if (!navigator.geolocation) {
+      sourceLine.textContent = 'GPS UNAVAILABLE · BROWSER DOES NOT SUPPORT GEOLOCATION';
+      return;
+    }
+
+    relocating = true;
+    relocateBtn.classList.add('spinning');
+    sourceLine.textContent = 'AUTO-RELOCATE · ACQUIRING FIX…';
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        relocating = false;
+        relocateBtn.classList.remove('spinning');
+        relocateBtn.classList.add('active');
+        setTimeout(() => relocateBtn.classList.remove('active'), 1400);
+
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const accuracy = pos.coords.accuracy || 0;
+
+        lastKnownPosition = { lat, lng };
+        applyLivePosition(lat, lng, accuracy);
+
+        map.flyTo([lat, lng], 14, { duration: 1.4 });
+
+        sourceLine.textContent =
+          `RELOCATED · ACCURACY ±${Math.round(accuracy)} m · ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+      },
+      (err) => {
+        relocating = false;
+        relocateBtn.classList.remove('spinning');
+
+        let msg = 'GPS ERROR';
+        if (err.code === 1) msg = 'GPS PERMISSION DENIED · ALLOW LOCATION TO RELOCATE';
+        else if (err.code === 2) msg = 'GPS POSITION UNAVAILABLE';
+        else if (err.code === 3) msg = 'GPS TIMEOUT · TRY AGAIN';
+
+        sourceLine.textContent = msg;
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 }
+    );
+  }
+
+  relocateBtn.addEventListener('click', relocateToMe);
 
   /* ══════════════ 4. ROUTING (OSRM — KEYLESS) ══════════════ */
 
@@ -2539,6 +2916,20 @@
     if (e.key === 'Escape') searchResults.classList.remove('active');
   });
 
+  /* ══════════════ 5b. KEYBOARD SHORTCUT FOR AUTO-RELOCATE ══════════════ */
+
+  document.addEventListener('keydown', (e) => {
+    if (!bootFinished) return;
+    if (document.activeElement === authInput) return;
+    if (document.activeElement === searchInput) return;
+
+    if (e.key === 'r' || e.key === 'R') {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      relocateToMe();
+    }
+  });
+
   /* ══════════════ 6. DIGITAL COMPASS ══════════════ */
 
   const ticksGroup = $('#ticks');
@@ -2630,6 +3021,423 @@
 
   updateEnv();
   setInterval(updateEnv, 2200);
+
+  /* ══════════════════════════════════════════════════════════════
+     8. GAIA — AI ASSISTANT
+     Locates places on the map, analyses wind / temperature /
+     humidity / pressure, switches base layers, and responds to
+     the wake phrase "Hey Gaia".
+     ══════════════════════════════════════════════════════════════ */
+
+  const gaiaOrb    = $('#gaiaOrb');
+  const gaiaPanel  = $('#gaiaPanel');
+  const gaiaLogEl  = $('#gaiaLog');
+  const gaiaForm   = $('#gaiaForm');
+  const gaiaInput  = $('#gaiaInput');
+  const gaiaState  = $('#gaiaState');
+  const gaiaMicBtn = $('#gaiaMic');
+  const gaiaClose  = $('#gaiaClose');
+
+  const WAKE_REPLY = 'How may I help you, sir.';
+
+  let gaiaAwake      = false;
+  let gaiaAwakeUntil = 0;
+
+  /* ── speech output ── */
+
+  let gaiaVoice = null;
+  let gaiaSpeaking = false;
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.onvoiceschanged = () => { gaiaVoice = null; };
+  }
+
+  function pickGaiaVoice() {
+    if (gaiaVoice) return gaiaVoice;
+    if (!('speechSynthesis' in window)) return null;
+    const vs = window.speechSynthesis.getVoices();
+    if (!vs || !vs.length) return null;
+    gaiaVoice =
+      vs.find(v => /en-GB/i.test(v.lang) && /male|daniel|george|arthur/i.test(v.name)) ||
+      vs.find(v => /en-GB/i.test(v.lang)) ||
+      vs.find(v => /^en/i.test(v.lang)) ||
+      vs[0];
+    return gaiaVoice;
+  }
+
+  function speak(text) {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang   = 'en-GB';
+      u.rate   = 1.0;
+      u.pitch  = 0.92;
+      u.volume = 1;
+      const v = pickGaiaVoice();
+      if (v) u.voice = v;
+      u.onstart = () => { gaiaSpeaking = true; pauseRecognition(); };
+      u.onend   = () => { gaiaSpeaking = false; resumeRecognition(); };
+      u.onerror = () => { gaiaSpeaking = false; resumeRecognition(); };
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* no speech available */ }
+  }
+
+  /* ── chat log ── */
+
+  function gaiaSetState(txt) {
+    if (gaiaState) gaiaState.textContent = txt;
+  }
+
+  function gaiaAdd(who, text, cls) {
+    const row = document.createElement('div');
+    row.className = 'gaia-msg' + (who === 'user' ? ' user' : '') + (cls ? ' ' + cls : '');
+    row.textContent = text;
+    gaiaLogEl.appendChild(row);
+    gaiaLogEl.scrollTop = gaiaLogEl.scrollHeight;
+    return row;
+  }
+
+  function gaiaReply(text) {
+    gaiaAdd('gaia', text);
+    gaiaSetState('STANDBY');
+    speak(text);
+  }
+
+  /* ── speech recognition ── */
+
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition      = null;
+  let voiceOn          = false;
+  let gaiaListening    = false;
+  let suppressRestart  = false;
+  let lastHandledResult = null;
+
+  function pauseRecognition() {
+    if (!recognition || !voiceOn) return;
+    suppressRestart = true;
+    try { recognition.abort(); } catch (e) { /* ignore */ }
+  }
+
+  function resumeRecognition() {
+    if (!recognition || !voiceOn) return;
+    suppressRestart = false;
+    setTimeout(() => {
+      try { recognition.start(); } catch (e) { /* already running */ }
+    }, 240);
+  }
+
+  function startRecognition() {
+    if (!recognition || !voiceOn) return;
+    try { recognition.start(); } catch (e) { /* already started */ }
+  }
+
+  if (SR) {
+    recognition = new SR();
+    recognition.continuous     = true;
+    recognition.interimResults = true;
+    recognition.lang           = 'en-US';
+
+    recognition.onstart = () => {
+      gaiaListening = true;
+      gaiaOrb.classList.add('listening');
+      gaiaMicBtn.classList.add('on');
+      if (!gaiaSpeaking) gaiaSetState('LISTENING');
+    };
+
+    recognition.onend = () => {
+      gaiaListening = false;
+      gaiaOrb.classList.remove('listening');
+      if (!voiceOn) {
+        gaiaMicBtn.classList.remove('on');
+        gaiaSetState('STANDBY');
+      }
+      if (voiceOn && !suppressRestart) {
+        setTimeout(() => {
+          try { recognition.start(); } catch (e) { /* ignore */ }
+        }, 320);
+      }
+    };
+
+    recognition.onerror = (e) => {
+      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        voiceOn = false;
+        gaiaMicBtn.classList.remove('on');
+        gaiaOrb.classList.remove('listening');
+        gaiaSetState('MIC BLOCKED');
+        gaiaAdd('gaia', 'Microphone access was blocked, sir. Enable it in your browser to use voice.', 'dim');
+      }
+    };
+
+    recognition.onresult = (e) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (!r.isFinal) continue;
+        if (r === lastHandledResult) continue;
+        lastHandledResult = r;
+
+        const said = (r[0] && r[0].transcript ? r[0].transcript : '').trim();
+        if (said) handleVoice(said);
+      }
+    };
+  }
+
+  function hasWake(t) {
+    return /\b(hey|hi|ok|okay|yo|hay)\b[^a-z]{0,5}(gaia|gaea|gaya|guy a)\b/.test(t);
+  }
+
+  function handleVoice(text) {
+    const norm = text.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    if (hasWake(norm)) {
+      gaiaAwake = true;
+      gaiaAwakeUntil = Date.now() + 20000;
+
+      openGaia();
+      gaiaAdd('gaia', WAKE_REPLY);
+      gaiaSetState('AWAKE');
+      speak(WAKE_REPLY);
+
+      const rest = norm
+        .replace(/^.*?\b(?:hey|hi|ok|okay|yo|hay)\b[^a-z]{0,5}(?:gaia|gaea|gaya)\b/, '')
+        .replace(/^[^a-z0-9]+/, '')
+        .trim();
+
+      if (rest.length > 2) {
+        setTimeout(() => runCommand(rest, true), 1000);
+      }
+      return;
+    }
+
+    if (!gaiaAwake || Date.now() > gaiaAwakeUntil) return;
+    gaiaAwake = false;
+    runCommand(text, true);
+  }
+
+  /* ── command handling ── */
+
+  async function runCommand(raw, fromVoice) {
+    const text = String(raw || '').trim();
+    if (!text) return;
+
+    gaiaAdd('user', text);
+    gaiaSetState('PROCESSING');
+
+    const t = text.toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/^(?:hey|hi|ok|okay|yo|hay)\b[^a-z]{0,5}(?:gaia|gaea|gaya)\b[^a-z0-9]*/, '')
+      .trim();
+
+    if (!t) { gaiaReply(WAKE_REPLY); return; }
+
+    /* greeting */
+    if (/^(hi|hello|hey|yo|good (morning|afternoon|evening))\b/.test(t) &&
+        t.length < 26 && !/locate|find|show|where|route/.test(t)) {
+      gaiaReply(WAKE_REPLY);
+      return;
+    }
+
+    /* help */
+    if (/\bhelp\b|what can you do|capabilit/.test(t)) {
+      gaiaReply('I can locate places on the map, plot a driving route, switch between vector and satellite layers, ' +
+                'and analyse wind, temperature, humidity and pressure. Try "locate Tokyo" or "analyse wind and temperature".');
+      return;
+    }
+
+    /* base layer */
+    if (/satellite|sat view|satellite view|aerial/.test(t)) {
+      setBaseLayer('satellite');
+      gaiaReply('Satellite imagery online, sir.');
+      return;
+    }
+    if (/\bvector\b|dark map|green map|schematic/.test(t)) {
+      setBaseLayer('vector');
+      gaiaReply('Vector overlay restored, sir.');
+      return;
+    }
+
+    /* route clearing */
+    if (/(clear|remove|cancel|delete)\b.*\broute\b|^clear$/.test(t)) {
+      clearRoute();
+      gaiaReply('Route cleared.');
+      return;
+    }
+
+    /* zoom */
+    if (/zoom in|closer|magnify/.test(t))  { map.zoomIn(1);  gaiaReply('Zooming in.');  return; }
+    if (/zoom out|further|wider/.test(t))  { map.zoomOut(1); gaiaReply('Zooming out.'); return; }
+
+    /* environment analysis */
+    const wantsWind = /\bwind/.test(t);
+    const wantsTemp = /\btemp|temperature|weather\b/.test(t);
+    const wantsHum  = /humid/.test(t);
+    const wantsPres = /pressure|baromet/.test(t);
+    const wantsAll  = /\bstatus\b|\breport\b|analyse|analyze|analysis|environment|conditions|readout/.test(t);
+
+    if (wantsWind || wantsTemp || wantsHum || wantsPres || wantsAll) {
+      const parts = [];
+
+      if (wantsAll) {
+        parts.push(`temperature ${env.temp.toFixed(1)} degrees Celsius`);
+        parts.push(`wind ${env.wind.toFixed(1)} metres per second at bearing ${Math.round(env.dir)} degrees`);
+        parts.push(`humidity ${Math.round(env.hum)} percent`);
+        parts.push(`pressure ${Math.round(env.pres)} hectopascals`);
+      } else {
+        if (wantsTemp) parts.push(`temperature ${env.temp.toFixed(1)} degrees Celsius`);
+        if (wantsWind) parts.push(`wind ${env.wind.toFixed(1)} metres per second at bearing ${Math.round(env.dir)} degrees`);
+        if (wantsHum)  parts.push(`humidity ${Math.round(env.hum)} percent`);
+        if (wantsPres) parts.push(`pressure ${Math.round(env.pres)} hectopascals`);
+      }
+
+      const verdict = env.wind > 22 ? 'Winds are strong — advise caution, sir.'
+                    : env.wind > 12 ? 'Conditions are moderate.'
+                    : env.wind > 5  ? 'Conditions are calm.'
+                    : 'Air is almost still.';
+
+      gaiaReply('Current conditions: ' + parts.join('; ') + '. ' + verdict);
+      return;
+    }
+
+    /* locate / route */
+    const doRoute = /\b(route|navigate|take me|directions|drive|driving)\b/.test(t);
+
+    const m = t.match(
+      /^(?:please\s+)?(?:can you\s+)?(?:locate|find|where is|where's|show me|search for|search|take me to|navigate to|route to|route|go to|mark|pin)\s+(.+)$/
+    );
+    if (m) { await gaiaLocate(m[1], doRoute); return; }
+
+    if (/^(route|navigate|take me)\b/.test(t)) {
+      await gaiaLocate(t.replace(/^(route|navigate|take me)( to)?\s*/, ''), true);
+      return;
+    }
+
+    /* fallback: assume it's a place name */
+    if (t.split(/\s+/).length <= 6) { await gaiaLocate(t, false); return; }
+
+    gaiaReply('I did not catch a command, sir. Say "help" for options.');
+  }
+
+  async function gaiaLocate(place, doRoute) {
+    place = String(place || '').replace(/[.?!]+$/, '').trim();
+    if (!place) { gaiaReply('Give me a place name, sir.'); return; }
+
+    gaiaSetState('SEARCHING');
+    gaiaAdd('gaia', `Scanning for "${place}"…`, 'dim');
+
+    try {
+      const url = 'https://nominatim.openstreetmap.org/search'
+        + '?q=' + encodeURIComponent(place)
+        + '&format=json&limit=1&addressdetails=1';
+
+      const res  = await fetch(url, { headers: { 'Accept-Language': 'en' } });
+      const data = await res.json();
+
+      if (!data || !data.length) {
+        gaiaReply(`I could not locate "${place}", sir.`);
+        return;
+      }
+
+      const item = data[0];
+      const lat  = parseFloat(item.lat);
+      const lon  = parseFloat(item.lon);
+
+      if (searchMarker) map.removeLayer(searchMarker);
+
+      const icon = L.divIcon({
+        className: '',
+        html: '<div class="custom-marker"></div>',
+        iconSize: [14, 14],
+        iconAnchor: [7, 7]
+      });
+
+      searchMarker = L.marker([lat, lon], { icon })
+        .addTo(map)
+        .bindPopup(
+          '<b>' + item.display_name + '</b><br>' +
+          'LAT ' + lat.toFixed(4) + ' · LON ' + lon.toFixed(4)
+        )
+        .openPopup();
+
+      searchResults.classList.remove('active');
+      searchInput.value = item.display_name;
+
+      if (doRoute) {
+        routeTo(lat, lon);
+      } else {
+        map.flyTo([lat, lon], 11, { duration: 1.8 });
+      }
+
+      const shortName = item.display_name.split(',').slice(0, 2).join(',').trim();
+      gaiaReply(
+        `Located ${shortName}. Latitude ${lat.toFixed(3)}, longitude ${lon.toFixed(3)}.` +
+        (doRoute ? ' Computing route.' : '')
+      );
+    } catch (err) {
+      gaiaReply('Geocoder unreachable, sir. Check the uplink.');
+    }
+  }
+
+  /* ── panel + UI wiring ── */
+
+  function openGaia() {
+    gaiaPanel.classList.add('open');
+    setTimeout(() => {
+      if (document.activeElement !== gaiaInput) gaiaInput.focus();
+    }, 200);
+  }
+
+  function closeGaia() {
+    gaiaPanel.classList.remove('open');
+  }
+
+  function toggleVoice() {
+    if (!recognition) {
+      gaiaAdd('gaia', 'Voice recognition is not supported in this browser, sir. Use the text input.', 'dim');
+      return;
+    }
+
+    voiceOn = !voiceOn;
+    suppressRestart = false;
+
+    if (voiceOn) {
+      gaiaAdd('gaia', 'Voice channel open. Say "Hey Gaia" to wake me.', 'dim');
+      gaiaMicBtn.classList.add('on');
+      startRecognition();
+    } else {
+      try { recognition.stop(); } catch (e) { /* ignore */ }
+      gaiaMicBtn.classList.remove('on');
+      gaiaOrb.classList.remove('listening');
+      gaiaSetState('STANDBY');
+    }
+  }
+
+  gaiaOrb.addEventListener('click', () => {
+    if (gaiaPanel.classList.contains('open')) closeGaia();
+    else openGaia();
+  });
+
+  gaiaClose.addEventListener('click', closeGaia);
+  gaiaMicBtn.addEventListener('click', toggleVoice);
+
+  gaiaForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const v = gaiaInput.value.trim();
+    if (!v) return;
+    gaiaInput.value = '';
+    runCommand(v, false);
+  });
+
+  document.querySelectorAll('#gaiaChips button').forEach((b) => {
+    b.addEventListener('click', () => runCommand(b.dataset.q, false));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && gaiaPanel.classList.contains('open')) closeGaia();
+  });
+
+  /* opening line */
+  gaiaAdd('gaia', 'GAIA online. Say or type "Hey Gaia" to begin.', 'dim');
 
 })();
 </script>
