@@ -149,16 +149,6 @@
     white-space: nowrap;
   }
 
-  .vec-tag {
-    font-size: 9.5px;
-    letter-spacing: .18em;
-    color: var(--acc);
-    border: 1px solid rgba(0, 255, 65, .4);
-    background: rgba(0, 255, 65, .07);
-    padding: 2px 7px;
-    text-shadow: 0 0 8px rgba(0, 255, 65, .55);
-  }
-
   /* ═══════════════ TOP BAR ═══════════════ */
 
   .topbar {
@@ -433,7 +423,6 @@
     box-shadow: 0 0 18px var(--amber), 0 0 36px rgba(255, 204, 0, .5);
   }
 
-  /* ── numbered waypoint pin (route steps) ── */
   .waypoint-pin {
     width: 18px;
     height: 18px;
@@ -450,10 +439,7 @@
     font-weight: 700;
     position: relative;
   }
-  .waypoint-pin span {
-    display: block;
-    transform: rotate(45deg);
-  }
+  .waypoint-pin span { display: block; transform: rotate(45deg); }
 
   .route-info {
     position: absolute;
@@ -611,7 +597,7 @@
     font-family: var(--font-hud);
   }
 
-  /* ═══════════════ SONAR LOCATOR (replaces compass) ═══════════════ */
+  /* ═══════════════ SONAR LOCATOR ═══════════════ */
 
   .sonar { padding: 10px 12px 14px; display: grid; place-items: center; }
 
@@ -697,6 +683,7 @@
     gap: 1px;
     background: var(--line);
     flex: 1;
+    min-height: 0;
   }
 
   .stat {
@@ -756,6 +743,112 @@
     transition: width .9s cubic-bezier(.3, .8, .4, 1);
   }
   .bar.amber i { background: linear-gradient(90deg, var(--amber), var(--red)); box-shadow: 0 0 10px rgba(255, 204, 0, .9); }
+
+  /* ═══════════════ RADIO FREQUENCY READOUT ═══════════════ */
+
+  .radio-freq {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-top: 1px solid rgba(0, 255, 65, .15);
+    background: rgba(0, 10, 4, .55);
+    font-family: var(--font-hud);
+    font-size: 10px;
+    letter-spacing: .12em;
+    color: var(--dim);
+    transition: color .25s ease, background .25s ease, border-color .25s ease;
+    user-select: none;
+    -webkit-user-select: none;
+    min-height: 32px;
+  }
+
+  .radio-freq.active {
+    color: var(--amber);
+    background: rgba(255, 204, 0, .06);
+    border-top-color: rgba(255, 204, 0, .4);
+  }
+
+  .rf-tx {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 9px;
+    letter-spacing: .18em;
+    color: inherit;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .rf-tx::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: .35;
+    transition: opacity .2s ease, box-shadow .2s ease;
+    flex: 0 0 auto;
+  }
+
+  .radio-freq.active .rf-tx::before {
+    opacity: 1;
+    box-shadow: 0 0 8px var(--amber), 0 0 2px var(--amber);
+    animation: rfPulse .8s ease-in-out infinite;
+  }
+
+  @keyframes rfPulse {
+    0%, 100% { opacity: 1; }
+    50%      { opacity: .45; }
+  }
+
+  .rf-value {
+    font-family: var(--font-title);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .05em;
+    color: inherit;
+    min-width: 7ch;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 8px currentColor;
+    flex: 0 0 auto;
+  }
+
+  .radio-freq.active .rf-value {
+    text-shadow: 0 0 12px var(--amber);
+  }
+
+  .rf-unit {
+    font-size: 8.5px;
+    letter-spacing: .18em;
+    color: var(--dim);
+    flex: 0 0 auto;
+  }
+
+  .radio-freq.active .rf-unit {
+    color: rgba(255, 204, 0, .7);
+  }
+
+  /* ── radio wave oscilloscope ── */
+
+  .rf-wave {
+    display: block;
+    flex: 0 1 110px;
+    min-width: 40px;
+    max-width: 110px;
+    height: 18px;
+    margin-left: auto;
+    color: rgba(0, 255, 65, .35);
+    overflow: visible;
+    transition: color .25s ease, filter .25s ease;
+  }
+
+  .radio-freq.active .rf-wave {
+    color: var(--amber);
+    filter: drop-shadow(0 0 3px rgba(255, 204, 0, .6));
+  }
 
   /* ═══════════════ BOOT / CRT TERMINAL ═══════════════ */
 
@@ -826,6 +919,8 @@
       0 0 80px rgba(0, 255, 65, .16),
       inset 0 0 110px rgba(0, 255, 65, .045);
     animation: crtOn .9s ease-out both, crtFlicker 4s 1s infinite;
+    display: flex;
+    flex-direction: column;
   }
 
   @keyframes crtOn {
@@ -854,6 +949,12 @@
   }
   .boot-frame::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
   .boot-frame::after  { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+  .boot-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
 
   .boot-top {
     display: flex;
@@ -901,7 +1002,6 @@
     color: var(--dim);
   }
 
-  /* ── boot fullscreen button (lets the intro run in true fullscreen) ── */
   .boot-fs-btn {
     margin-left: auto;
     background: transparent;
@@ -1057,6 +1157,9 @@
     position: relative;
     display: inline-flex;
     margin-top: 18px;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .code-boxes { display: flex; gap: 12px; }
@@ -1121,7 +1224,10 @@
     color: transparent;
     caret-color: transparent;
     font-size: 16px;
-    cursor: text;
+    cursor: default;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   .auth-msg {
@@ -1163,6 +1269,34 @@
   .keypad button[data-key="ent"] { color: var(--green); border-color: rgba(125, 255, 168, .4); text-shadow: 0 0 10px rgba(125, 255, 168, .6); font-size: 11px; }
   .keypad button[data-key="ent"]:hover { background: rgba(125, 255, 168, .16); box-shadow: 0 0 16px rgba(125, 255, 168, .45); }
 
+  /* ── Two-column intro: auth panel on the right side ── */
+  @media (min-width: 560px) {
+    .boot-frame.has-auth {
+      flex-direction: row;
+      align-items: stretch;
+      gap: 28px;
+      width: min(1100px, 100%);
+    }
+
+    .boot-frame.has-auth .boot-body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .boot-frame.has-auth .auth {
+      flex: 0 0 300px;
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+      border-left: 1px solid rgba(0, 255, 65, .18);
+      padding-left: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+  }
+
   /* ═══════════════ LEAFLET OVERRIDES ═══════════════ */
 
   .leaflet-container { background: #000a04; font-family: var(--font-hud); }
@@ -1193,6 +1327,30 @@
   .leaflet-popup-tip { background: rgba(0, 10, 4, .96); border: 1px solid rgba(0, 255, 65, .45); }
   .leaflet-popup-content { font-family: var(--font-hud); font-size: 11.5px; }
 
+  /* ── country pinpoint markers + tooltip ── */
+  .country-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--acc);
+    box-shadow: 0 0 8px rgba(0, 255, 65, .85), 0 0 14px rgba(0, 255, 65, .45);
+    border: 1px solid rgba(255, 255, 255, .65);
+  }
+
+  .leaflet-tooltip.country-tip {
+    background: rgba(0, 10, 4, .94) !important;
+    border: 1px solid rgba(0, 255, 65, .5) !important;
+    color: #d9ffe4 !important;
+    font-family: var(--font-hud) !important;
+    font-size: 10px !important;
+    letter-spacing: .06em !important;
+    padding: 3px 7px !important;
+    border-radius: 2px !important;
+    box-shadow: 0 0 14px rgba(0, 255, 65, .3) !important;
+    pointer-events: none;
+  }
+  .leaflet-tooltip.country-tip::before { display: none !important; }
+
   /* ═══════════════ BASE LAYER TOGGLE ═══════════════ */
 
   .layer-toggle { display: flex; gap: 5px; }
@@ -1220,9 +1378,8 @@
     filter: saturate(.85) brightness(.88) contrast(1.06);
   }
 
-  /* ROADS layer — dark CartoDB tiles, green-tinted to match the HUD */
-  #map.roads-mode .leaflet-tile-pane {
-    filter: sepia(.55) hue-rotate(65deg) saturate(1.6) brightness(.8) contrast(1.08);
+  #map.terrain-mode .leaflet-tile-pane {
+    filter: sepia(.4) hue-rotate(55deg) saturate(.8) brightness(.72) contrast(1.06);
   }
 
   /* ═══════════════ GAIA — AI ASSISTANT ═══════════════ */
@@ -1862,6 +2019,11 @@
     .stat-value em { font-size: 8.5px; }
     .bar { margin-top: 6px; }
 
+    .radio-freq { padding: 4px 10px; min-height: 22px; font-size: 9px; }
+    .rf-value { font-size: 10px; min-width: 6.5ch; }
+    .rf-tx { font-size: 8px; letter-spacing: .14em; }
+    .rf-wave { height: 12px; }
+
     .map-readout { font-size: 9.5px; bottom: 8px; left: 10px; line-height: 1.5; }
     .map-readout .dim { display: none; }
 
@@ -1936,32 +2098,34 @@
 <!-- ══════════ BOOT / CRT TERMINAL GATE ══════════ -->
 <div class="boot" id="bootScreen">
   <div class="crt-scan"></div>
-  <div class="boot-frame">
+  <div class="boot-frame" id="bootFrame">
 
-    <div class="boot-top">
-      <div class="boot-logo" aria-hidden="true"></div>
-      <div>
-        <div class="boot-brand" id="bootBrand">ORBITAL COMMAND</div>
-        <div class="boot-sub">SECURE TERMINAL · v4.2.1 · SECTOR 7G</div>
+    <div class="boot-body">
+      <div class="boot-top">
+        <div class="boot-logo" aria-hidden="true"></div>
+        <div>
+          <div class="boot-brand" id="bootBrand">ORBITAL COMMAND</div>
+          <div class="boot-sub">SECURE TERMINAL · v4.2.1 · SECTOR 7G</div>
+        </div>
+        <button class="boot-fs-btn" id="bootFsBtn" type="button"
+                title="Enter fullscreen" aria-label="Enter fullscreen">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M21 16v3a2 2 0 0 1-2 2h-3"/>
+          </svg>
+        </button>
       </div>
-      <button class="boot-fs-btn" id="bootFsBtn" type="button"
-              title="Enter fullscreen" aria-label="Enter fullscreen">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
-             stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M21 16v3a2 2 0 0 1-2 2h-3"/>
-        </svg>
-      </button>
-    </div>
 
-    <div class="boot-log" id="bootLog" aria-live="polite"></div>
+      <div class="boot-log" id="bootLog" aria-live="polite"></div>
 
-    <div class="boot-progress"><i id="bootProgress"></i></div>
+      <div class="boot-progress"><i id="bootProgress"></i></div>
 
-    <div class="boot-status">
-      <span class="bs-left">
-        <span id="bootStatus">INITIALIZING…</span><span class="bt-cursor"></span>
-      </span>
-      <span class="skip" id="bootSkip">CLICK TO SKIP</span>
+      <div class="boot-status">
+        <span class="bs-left">
+          <span id="bootStatus">INITIALIZING…</span><span class="bt-cursor"></span>
+        </span>
+        <span class="skip" id="bootSkip">CLICK TO SKIP</span>
+      </div>
     </div>
 
     <div class="auth" id="authPanel">
@@ -1975,9 +2139,11 @@
         <input
           class="auth-input"
           id="authInput"
-          type="tel"
-          inputmode="numeric"
+          type="text"
+          inputmode="none"
           maxlength="4"
+          readonly
+          tabindex="-1"
           autocomplete="off"
           autocorrect="off"
           spellcheck="false"
@@ -2042,7 +2208,7 @@
         <div class="layer-toggle" id="layerToggle">
           <button type="button" class="lt-btn active" data-layer="vector">VECTOR</button>
           <button type="button" class="lt-btn" data-layer="satellite">SATELLITE</button>
-          <button type="button" class="lt-btn" data-layer="roads">ROADS</button>
+          <button type="button" class="lt-btn" data-layer="terrain">TERRAIN</button>
         </div>
       </div>
 
@@ -2060,7 +2226,6 @@
         </div>
         <div class="search-results" id="searchResults"></div>
 
-        <!-- turn-by-turn directions -->
         <div class="directions-panel" id="directionsPanel" aria-label="Turn-by-turn directions">
           <div class="directions-head">
             <span class="title">Directions</span>
@@ -2101,7 +2266,7 @@
 
         <div class="map-readout">
           <div id="coordLine">LAT 00.000° · LON 00.000°</div>
-          <div class="dim" id="sourceLine">VECTOR DATA · TOPOJSON · SCROLL TO ZOOM</div>
+          <div class="dim" id="sourceLine">VECTOR DATA · COUNTRY MARKERS · SCROLL TO ZOOM</div>
         </div>
 
       </div>
@@ -2164,6 +2329,14 @@
             <div class="stat-value"><span id="pres">1013</span><em>hPa</em></div>
             <div class="bar amber"><i id="presBar"></i></div>
           </div>
+        </div>
+        <div class="radio-freq" id="radioFreq" aria-hidden="true">
+          <span class="rf-tx" id="rfTx">STANDBY</span>
+          <span class="rf-value" id="rfValue">142.850</span>
+          <span class="rf-unit">MHz</span>
+          <svg class="rf-wave" id="rfWave" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+            <path id="rfWavePath" d="M 0 10 L 100 10" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" />
+          </svg>
         </div>
       </div>
 
@@ -2805,6 +2978,7 @@
   const ACCESS_CODE = '0091';
 
   const bootScreen   = $('#bootScreen');
+  const bootFrame    = $('.boot-frame');
   const bootLog      = $('#bootLog');
   const bootProgress = $('#bootProgress');
   const bootStatus   = $('#bootStatus');
@@ -2821,14 +2995,14 @@
     { tag: 'OK',   text: 'MEMORY CHECK 32.0 TB' },
     { tag: 'OK',   text: 'VECTOR CHART LOAD' },
     { tag: 'OK',   text: 'SATELLITE UPLINK STANDBY' },
+    { tag: 'OK',   text: 'TERRAIN RELIEF LOAD' },
+    { tag: 'OK',   text: 'COUNTRY INDEX SYNC' },
     { tag: 'OK',   text: 'SONAR CALIBRATION' },
     { tag: 'OK',   text: 'GPS MODULE ONLINE' },
     { tag: 'OK',   text: 'ROUTING ENGINE READY' },
     { tag: 'OK',   text: 'GEOCODER UPLINK' },
     { tag: 'OK',   text: 'GAIA NEURAL CORE' },
-    { tag: 'OK',   text: 'ENCRYPTION LAYER' },
     { tag: 'OK',   text: 'SECTOR 7G HANDSHAKE' },
-    { tag: 'OK',   text: 'TACTICAL MAP RENDER' },
     { tag: 'WARN', text: 'SECURITY CLEARANCE REQUIRED', cls: 'warn' }
   ];
 
@@ -2847,9 +3021,6 @@
     window.OrbitalFS.request().catch(() => {});
   }
 
-  /* Dedicated fullscreen button on the intro screen. Enters true
-     fullscreen without skipping the boot animation, so the intro
-     itself is presented fullscreen. */
   if (bootFsBtn) {
     bootFsBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2963,14 +3134,12 @@
 
     bootStatus.textContent = 'AWAITING CLEARANCE CODE';
     const skipEl = $('#bootSkip');
-    if (skipEl) skipEl.textContent = 'KEYBOARD OR KEYPAD INPUT';
+    if (skipEl) skipEl.textContent = 'USE KEYPAD OR KEYBOARD';
 
     authPanel.classList.add('show');
-    setTimeout(() => authInput.focus(), 220);
+    if (bootFrame) bootFrame.classList.add('has-auth');
   }
 
-  /* Skip the boot animation — also a user gesture, so request
-     fullscreen at the same moment. */
   bootScreen.addEventListener('click', () => {
     if (!authReady) {
       skipBoot = true;
@@ -3031,7 +3200,6 @@
       authMsg.className = 'auth-msg';
 
       authLocked = false;
-      authInput.focus();
     }
   }
 
@@ -3076,16 +3244,14 @@
       } else {
         pressDigit(k);
       }
-
-      authInput.focus();
     });
   });
 
   document.addEventListener('keydown', (e) => {
     if (!authReady || authLocked) return;
-    if (document.activeElement === authInput) return;
 
     if (/^[0-9]$/.test(e.key)) {
+      e.preventDefault();
       pressDigit(e.key);
     } else if (e.key === 'Backspace') {
       e.preventDefault();
@@ -3093,6 +3259,7 @@
       authInput.value = code;
       renderCode();
     } else if (e.key === 'Enter' && code.length === 4) {
+      e.preventDefault();
       tryFullscreen();
       submitCode();
     }
@@ -3122,7 +3289,7 @@
   tickClock();
   setInterval(tickClock, 1000);
 
-  /* ══════════════ 2. MAP (VECTOR + SATELLITE + ROADS) ══════════════ */
+  /* ══════════════ 2. MAP (VECTOR + SATELLITE HYBRID + TERRAIN) ══════════════ */
 
   const map = L.map('map', {
     center: [20, 0],
@@ -3151,9 +3318,10 @@
 
   let vectorGroup    = L.layerGroup();
   let satelliteGroup = null;
-  let roadsGroup     = null;
+  let terrainGroup   = null;
   let baseLayerKind  = 'vector';
 
+  /* ── Satellite: hybrid (imagery + roads + labels) like Google Maps ── */
   function buildSatelliteGroup() {
     if (satelliteGroup) return satelliteGroup;
 
@@ -3162,57 +3330,61 @@
       { maxZoom: 19, maxNativeZoom: 18, attribution: 'Esri World Imagery' }
     );
 
+    const transportation = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 19, maxNativeZoom: 18 }
+    );
+
     const labels = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
       { maxZoom: 19, maxNativeZoom: 18 }
     );
 
-    satelliteGroup = L.layerGroup([imagery, labels]);
+    satelliteGroup = L.layerGroup([imagery, transportation, labels]);
     return satelliteGroup;
   }
 
-  function buildRoadsGroup() {
-    if (roadsGroup) return roadsGroup;
+  /* ── Terrain: OpenTopoMap (elevation contours + shading) ── */
+  function buildTerrainGroup() {
+    if (terrainGroup) return terrainGroup;
 
-    /* CartoDB "dark_all" — dark basemap with road network + labels,
-       no API key required. Green-tinted via CSS (#map.roads-mode). */
     const tiles = L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+      'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
       {
-        maxZoom: 19,
-        subdomains: 'abcd',
-        attribution: '© OpenStreetMap contributors © CARTO'
+        maxZoom: 17,
+        subdomains: 'abc',
+        attribution: '© OpenTopoMap (CC-BY-SA)'
       }
     );
 
-    roadsGroup = L.layerGroup([tiles]);
-    return roadsGroup;
+    terrainGroup = L.layerGroup([tiles]);
+    return terrainGroup;
   }
 
   function setBaseLayer(kind) {
     baseLayerKind = (kind === 'satellite') ? 'satellite'
-                  : (kind === 'roads')     ? 'roads'
+                  : (kind === 'terrain')   ? 'terrain'
                   : 'vector';
 
     const container = map.getContainer();
 
     if (map.hasLayer(vectorGroup))    map.removeLayer(vectorGroup);
     if (satelliteGroup && map.hasLayer(satelliteGroup)) map.removeLayer(satelliteGroup);
-    if (roadsGroup     && map.hasLayer(roadsGroup))     map.removeLayer(roadsGroup);
+    if (terrainGroup   && map.hasLayer(terrainGroup))   map.removeLayer(terrainGroup);
 
-    container.classList.remove('sat-mode', 'roads-mode');
+    container.classList.remove('sat-mode', 'terrain-mode');
 
     if (baseLayerKind === 'satellite') {
       buildSatelliteGroup().addTo(map);
       container.classList.add('sat-mode');
-      sourceLine.textContent = 'SATELLITE · ESRI WORLD IMAGERY · SCROLL TO ZOOM';
-    } else if (baseLayerKind === 'roads') {
-      buildRoadsGroup().addTo(map);
-      container.classList.add('roads-mode');
-      sourceLine.textContent = 'ROADS · CARTO DARK MATTER · SCROLL TO ZOOM';
+      sourceLine.textContent = 'SATELLITE HYBRID · IMAGERY + ROADS + LABELS';
+    } else if (baseLayerKind === 'terrain') {
+      buildTerrainGroup().addTo(map);
+      container.classList.add('terrain-mode');
+      sourceLine.textContent = 'TERRAIN · OPENTOPOMAP · SCROLL TO ZOOM';
     } else {
       vectorGroup.addTo(map);
-      sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
+      sourceLine.textContent = 'VECTOR DATA · COUNTRY MARKERS · SCROLL TO ZOOM';
     }
 
     document.querySelectorAll('.lt-btn').forEach((b) => {
@@ -3227,6 +3399,50 @@
     b.addEventListener('click', () => setBaseLayer(b.dataset.layer));
   });
 
+  /* ── Largest-ring centroid for a country polygon ── */
+  function largestRingCentroid(feature) {
+    if (!feature || !feature.geometry) return null;
+
+    let best = null;
+    let bestArea = -1;
+
+    function processRing(ring) {
+      if (!ring || !ring.length) return;
+
+      let minx = Infinity, maxx = -Infinity;
+      let miny = Infinity, maxy = -Infinity;
+      let sx = 0, sy = 0, n = 0;
+
+      for (let i = 0; i < ring.length; i++) {
+        const pt = ring[i];
+        const x = pt[0], y = pt[1];
+        if (x < minx) minx = x;
+        if (x > maxx) maxx = x;
+        if (y < miny) miny = y;
+        if (y > maxy) maxy = y;
+        sx += x; sy += y; n++;
+      }
+      if (!n) return;
+
+      const area = (maxx - minx) * (maxy - miny);
+      if (area > bestArea) {
+        bestArea = area;
+        best = { cx: sx / n, cy: sy / n };
+      }
+    }
+
+    const g = feature.geometry;
+    if (g.type === 'Polygon') {
+      processRing(g.coordinates[0]);
+    } else if (g.type === 'MultiPolygon') {
+      for (let i = 0; i < g.coordinates.length; i++) {
+        processRing(g.coordinates[i][0]);
+      }
+    }
+    return best;
+  }
+
+  /* ── Vector map: graticule + country polygons + centroid pinpoints ── */
   function initVectorMap() {
     const pane = map.getPane('vecPane') || map.createPane('vecPane');
     pane.style.zIndex = 350;
@@ -3250,26 +3466,64 @@
 
     vectorGroup.addTo(map);
 
-    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')
+    fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json')
       .then((r) => {
-        if (!r.ok) throw new Error('topojson fetch failed');
+        if (!r.ok) throw new Error('countries fetch failed');
         return r.json();
       })
       .then((topo) => {
-        const land = topojson.feature(topo, topo.objects.land);
-        L.geoJSON(land, {
+        const countries = topojson.feature(topo, topo.objects.countries);
+
+        /* Country polygons — fills + borders */
+        L.geoJSON(countries, {
           pane: 'vecPane',
           interactive: false,
           style: {
-            color: 'rgba(0, 255, 65, .65)',
+            color: 'rgba(0, 255, 65, .55)',
             weight: 1,
-            fillColor: 'rgba(0, 255, 65, .08)',
+            fillColor: 'rgba(0, 255, 65, .07)',
             fillOpacity: 1
           }
         }).addTo(vectorGroup);
 
+        /* Country centroid markers with name + coordinates */
+        const countryMarkers = L.layerGroup();
+
+        countries.features.forEach((f) => {
+          const name = f.properties && f.properties.name;
+          if (!name || name === 'Antarctica') return;
+
+          const c = largestRingCentroid(f);
+          if (!c) return;
+
+          const icon = L.divIcon({
+            className: '',
+            html: '<div class="country-dot"></div>',
+            iconSize: [6, 6],
+            iconAnchor: [3, 3]
+          });
+
+          const m = L.marker([c.cy, c.cx], { icon });
+
+          m.bindPopup(
+            '<b>' + name + '</b><br>' +
+            'LAT ' + c.cy.toFixed(3) + '° · LON ' + c.cx.toFixed(3) + '°'
+          );
+
+          m.bindTooltip(name, {
+            direction: 'top',
+            className: 'country-tip',
+            offset: [0, -4],
+            opacity: 1
+          });
+
+          countryMarkers.addLayer(m);
+        });
+
+        countryMarkers.addTo(vectorGroup);
+
         if (baseLayerKind === 'vector') {
-          sourceLine.textContent = 'VECTOR DATA · TOPOJSON · SCROLL TO ZOOM';
+          sourceLine.textContent = 'VECTOR DATA · COUNTRY MARKERS · SCROLL TO ZOOM';
         }
       })
       .catch(() => {
@@ -3455,7 +3709,9 @@
 
   relocateBtn.addEventListener('click', relocateToMe);
 
-  /* ══════════════ 4. ROUTING + TURN-BY-TURN DIRECTIONS ══════════════ */
+  /* ══════════════ 4. ROUTING + TURN-BY-TURN DIRECTIONS ══════════════
+     Route layer + step markers live on the default overlay pane, so
+     they stay visible across VECTOR, SATELLITE and TERRAIN layers. */
 
   const OSRM_BASE = 'https://router.project-osrm.org/route/v1/driving';
 
@@ -3536,8 +3792,6 @@
 
   function addStepMarkers(steps) {
     clearStepMarkers();
-    /* Skip first (depart) and last (arrive) — the origin is the live
-       marker and the destination already has its amber pin. */
     for (let i = 1; i < steps.length - 1; i++) {
       const step = steps[i];
       if (!step.location) continue;
@@ -3630,7 +3884,6 @@
     riDur.textContent = `${durMin} min`;
     routeInfo.classList.add('show');
 
-    /* Steps: draw numbered waypoint pins + turn-by-turn panel. */
     const steps = (route.legs && route.legs[0] && route.legs[0].steps) || [];
     if (steps.length) {
       addStepMarkers(steps);
@@ -3799,13 +4052,12 @@
 
   /* ══════════════ 6. SONAR LOCATOR ══════════════ */
 
-  const sonarTicksGroup    = $('#sonarTicks');
+  const sonarTicksGroup     = $('#sonarTicks');
   const sonarCardinalsGroup = $('#sonarCardinals');
-  const sonarBlipsGroup    = $('#sonarBlips');
-  const sonarNeedle        = $('#sonarNeedle');
-  const headingVal         = $('#headingVal');
+  const sonarBlipsGroup     = $('#sonarBlips');
+  const sonarNeedle         = $('#sonarNeedle');
+  const headingVal          = $('#headingVal');
 
-  /* Ticks every 10°, major every 30° */
   for (let i = 0; i < 36; i++) {
     const angle = (i * 10) * Math.PI / 180;
     const major = i % 3 === 0;
@@ -3821,7 +4073,6 @@
     sonarTicksGroup.appendChild(line);
   }
 
-  /* Cardinals */
   [['N', 0], ['E', 90], ['S', 180], ['W', 270]].forEach(([label, deg]) => {
     const a = deg * Math.PI / 180;
     const t = document.createElementNS(NS, 'text');
@@ -3832,7 +4083,6 @@
     sonarCardinalsGroup.appendChild(t);
   });
 
-  /* Blips — random contacts that pulse inside the scope */
   (function createSonarBlips() {
     const count = 3 + Math.floor(Math.random() * 3);
     for (let i = 0; i < count; i++) {
@@ -3913,7 +4163,223 @@
   setInterval(updateEnv, 2200);
 
   /* ══════════════════════════════════════════════════════════════
-     8. GAIA — AI ASSISTANT
+     8. RADIO AUDIO ENGINE
+     ══════════════════════════════════════════════════════════════ */
+
+  const radioAudio = (function () {
+    let ctx = null;
+    let noiseSource = null;
+    let noiseFilter = null;
+    let noiseGain   = null;
+    let humOsc      = null;
+    let humGain     = null;
+    let built       = false;
+
+    function getCtx() {
+      if (ctx) return ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { ctx = new AC(); } catch (e) { return null; }
+      return ctx;
+    }
+
+    function ensureRunning() {
+      const c = getCtx();
+      if (!c) return null;
+      if (c.state === 'suspended') {
+        c.resume().catch(() => {});
+      }
+      return c;
+    }
+
+    function build() {
+      if (built) return;
+      const c = getCtx();
+      if (!c) return;
+      built = true;
+
+      const bufferSize = c.sampleRate * 2;
+      const buffer = c.createBuffer(1, bufferSize, c.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      noiseSource = c.createBufferSource();
+      noiseSource.buffer = buffer;
+      noiseSource.loop = true;
+
+      noiseFilter = c.createBiquadFilter();
+      noiseFilter.type = 'bandpass';
+      noiseFilter.frequency.value = 1400;
+      noiseFilter.Q.value = 0.7;
+
+      noiseGain = c.createGain();
+      noiseGain.gain.value = 0;
+
+      noiseSource.connect(noiseFilter);
+      noiseFilter.connect(noiseGain);
+      noiseGain.connect(c.destination);
+      noiseSource.start();
+
+      humOsc = c.createOscillator();
+      humOsc.type = 'sine';
+      humOsc.frequency.value = 60;
+
+      humGain = c.createGain();
+      humGain.gain.value = 0;
+
+      humOsc.connect(humGain);
+      humGain.connect(c.destination);
+      humOsc.start();
+    }
+
+    function beep(freq, duration, volume) {
+      const c = getCtx();
+      if (!c) return;
+      try {
+        const osc = c.createOscillator();
+        const gain = c.createGain();
+        osc.type = 'square';
+        osc.frequency.value = freq;
+        gain.gain.value = 0;
+        osc.connect(gain);
+        gain.connect(c.destination);
+
+        const now = c.currentTime;
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(volume, now + 0.008);
+        gain.gain.setValueAtTime(volume, now + duration - 0.008);
+        gain.gain.linearRampToValueAtTime(0, now + duration);
+
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) { /* ignore */ }
+    }
+
+    function startTX() {
+      const c = ensureRunning();
+      if (!c) return;
+      build();
+      const now = c.currentTime;
+
+      beep(1800, 0.028, 0.045);
+      setTimeout(() => beep(1400, 0.032, 0.04), 55);
+
+      noiseGain.gain.cancelScheduledValues(now);
+      noiseGain.gain.setValueAtTime(noiseGain.gain.value, now);
+      noiseGain.gain.linearRampToValueAtTime(0.016, now + 0.08);
+
+      humGain.gain.cancelScheduledValues(now);
+      humGain.gain.setValueAtTime(humGain.gain.value, now);
+      humGain.gain.linearRampToValueAtTime(0.018, now + 0.1);
+    }
+
+    function stopTX() {
+      const c = getCtx();
+      if (!c) return;
+      const now = c.currentTime;
+
+      if (noiseGain) {
+        noiseGain.gain.cancelScheduledValues(now);
+        noiseGain.gain.setValueAtTime(noiseGain.gain.value, now);
+        noiseGain.gain.linearRampToValueAtTime(0, now + 0.09);
+      }
+      if (humGain) {
+        humGain.gain.cancelScheduledValues(now);
+        humGain.gain.setValueAtTime(humGain.gain.value, now);
+        humGain.gain.linearRampToValueAtTime(0, now + 0.1);
+      }
+
+      setTimeout(() => beep(900, 0.028, 0.03), 60);
+    }
+
+    return { startTX, stopTX, beep };
+  })();
+
+  /* ══════════════════════════════════════════════════════════════
+     9. RADIO FREQUENCY READOUT + WAVE OSCILLOSCOPE
+     ══════════════════════════════════════════════════════════════ */
+
+  const radioFreqEl = $('#radioFreq');
+  const rfTx        = $('#rfTx');
+  const rfValue     = $('#rfValue');
+  const rfWavePath  = document.getElementById('rfWavePath');
+
+  const FREQ_BASE   = 142.850;
+  let freqActive    = false;
+  let rfWavePhase   = 0;
+  let rfWaveRaf     = null;
+  let rfWaveFrame   = 0;
+
+  function formatFreq(v) {
+    return v.toFixed(3);
+  }
+
+  function drawWaveIdle() {
+    if (!rfWavePath) return;
+    rfWavePath.setAttribute('d', 'M 0 10 L 100 10');
+  }
+
+  function drawWaveActive() {
+    if (!rfWavePath) return;
+    let d = 'M 0 10';
+    for (let x = 2; x <= 100; x += 2) {
+      const t = x * 0.15 + rfWavePhase;
+      const y = 10
+        + Math.sin(t) * 4.5
+        + Math.sin(t * 2.3) * 2.5
+        + Math.sin(t * 3.7) * 1.5;
+      const clamped = Math.max(1, Math.min(19, y));
+      d += ' L ' + x + ' ' + clamped.toFixed(2);
+    }
+    rfWavePath.setAttribute('d', d);
+  }
+
+  function animateTx() {
+    if (!freqActive) return;
+    rfWavePhase += 0.35;
+    drawWaveActive();
+
+    rfWaveFrame++;
+    if (rfWaveFrame % 6 === 0) {
+      const drift = (Math.random() - 0.5) * 0.012;
+      rfValue.textContent = formatFreq(FREQ_BASE + drift);
+    }
+
+    rfWaveRaf = requestAnimationFrame(animateTx);
+  }
+
+  function renderFreqIdle() {
+    if (!rfValue) return;
+    rfValue.textContent = formatFreq(FREQ_BASE);
+    if (rfTx) rfTx.textContent = 'STANDBY';
+    drawWaveIdle();
+  }
+
+  function startFreqDisplay() {
+    if (!radioFreqEl) return;
+    freqActive = true;
+    radioFreqEl.classList.add('active');
+    radioFreqEl.setAttribute('aria-hidden', 'false');
+    if (rfTx) rfTx.textContent = 'TX';
+    if (rfWaveRaf) cancelAnimationFrame(rfWaveRaf);
+    rfWaveRaf = requestAnimationFrame(animateTx);
+  }
+
+  function stopFreqDisplay() {
+    if (!radioFreqEl) return;
+    freqActive = false;
+    if (rfWaveRaf) { cancelAnimationFrame(rfWaveRaf); rfWaveRaf = null; }
+    radioFreqEl.classList.remove('active');
+    radioFreqEl.setAttribute('aria-hidden', 'true');
+    renderFreqIdle();
+  }
+
+  renderFreqIdle();
+
+  /* ══════════════════════════════════════════════════════════════
+     10. GAIA — AI ASSISTANT
      ══════════════════════════════════════════════════════════════ */
 
   const gaiaOrb    = $('#gaiaOrb');
@@ -3956,16 +4422,35 @@
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       u.lang   = 'en-GB';
-      u.rate   = 1.0;
-      u.pitch  = 0.92;
+      u.rate   = 0.94;
+      u.pitch  = 0.82;
       u.volume = 1;
       const v = pickGaiaVoice();
       if (v) u.voice = v;
-      u.onstart = () => { gaiaSpeaking = true; pauseRecognition(); };
-      u.onend   = () => { gaiaSpeaking = false; resumeRecognition(); };
-      u.onerror = () => { gaiaSpeaking = false; resumeRecognition(); };
+
+      u.onstart = () => {
+        gaiaSpeaking = true;
+        pauseRecognition();
+        radioAudio.startTX();
+        startFreqDisplay();
+      };
+      u.onend = () => {
+        gaiaSpeaking = false;
+        resumeRecognition();
+        radioAudio.stopTX();
+        stopFreqDisplay();
+      };
+      u.onerror = () => {
+        gaiaSpeaking = false;
+        resumeRecognition();
+        radioAudio.stopTX();
+        stopFreqDisplay();
+      };
+
       window.speechSynthesis.speak(u);
-    } catch (e) { /* no speech available */ }
+    } catch (e) {
+      stopFreqDisplay();
+    }
   }
 
   function gaiaSetState(txt) {
@@ -4118,19 +4603,19 @@
 
     if (/\bhelp\b|what can you do|capabilit/.test(t)) {
       gaiaReply('I can locate places on the map, plot a driving route with turn-by-turn directions, ' +
-                'switch between vector, satellite and road layers, and analyse wind, temperature, ' +
+                'switch between vector, satellite hybrid and terrain layers, and analyse wind, temperature, ' +
                 'humidity and pressure. Try "locate Tokyo" or "analyse wind and temperature".');
       return;
     }
 
-    if (/satellite|sat view|satellite view|aerial/.test(t)) {
+    if (/satellite|sat view|satellite view|aerial|hybrid/.test(t)) {
       setBaseLayer('satellite');
-      gaiaReply('Satellite imagery online, sir.');
+      gaiaReply('Satellite hybrid online, sir.');
       return;
     }
-    if (/\broads\b|\broad map\b|road layer/.test(t)) {
-      setBaseLayer('roads');
-      gaiaReply('Road network overlay online, sir.');
+    if (/terrain|topo|topographic|elevation|relief/.test(t)) {
+      setBaseLayer('terrain');
+      gaiaReply('Terrain overlay online, sir.');
       return;
     }
     if (/\bvector\b|dark map|green map|schematic/.test(t)) {
